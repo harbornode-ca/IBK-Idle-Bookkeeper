@@ -1,0 +1,70 @@
+{% macro actions_for(item) -%}
+  {% if item.status in ('analyzed',) %}
+    <a class="button" href="/clients/{{ client.id }}/statements/{{ item.id }}/review">Review</a>
+  {% elif item.status in ('reviewed', 'completed') %}
+    <a class="button" href="/clients/{{ client.id }}/statements/{{ item.id }}/review">Edit</a>
+    <a class="button" href="/clients/{{ client.id }}/statements/{{ item.id }}/export">Export</a>
+  {% endif %}
+  {% if item.status == 'failed' %}
+    <form method="post" action="/clients/{{ client.id }}/statements/{{ item.id }}/retry" class="inline"><button type="submit">Retry</button></form>
+  {% endif %}
+  {% if item.status in ('pending', 'processing', 'failed') %}
+    <form method="post" action="/clients/{{ client.id }}/statements/{{ item.id }}/cancel" class="inline"><button type="submit">Cancel</button></form>
+  {% endif %}
+  {% if item.status not in ('pending', 'processing') %}
+    <form method="post" action="/clients/{{ client.id }}/statements/{{ item.id }}/archive" class="inline"><button type="submit">Archive</button></form>
+  {% endif %}
+{%- endmacro %}
+<div id="statement-tables"{% if polling %} data-statements-poll="/clients/{{ client.id }}/statements/tables"{% endif %}>
+  {% for title, key in [("Analyzed", "analyzed"), ("Reviewed", "reviewed"), ("Completed", "completed")] %}
+  <h2 class="section-title">{{ title }}</h2>
+  <section class="panel">
+    {% if groups[key] %}
+    <table class="data-table">
+      <thead><tr><th>Reference</th><th>File</th><th>Account</th><th>Date uploaded</th><th>Cost</th><th class="actions-col"></th></tr></thead>
+      <tbody>
+        {% for item in groups[key] %}
+        <tr>
+          <td>{{ item.reference }}</td>
+          <td>{{ item.file_name }}</td>
+          <td>{{ item.account_name }}</td>
+          <td>{{ item.uploaded_date }}</td>
+          <td class="cost">{{ item.cost_text or '—' }}</td>
+          <td class="actions">{{ actions_for(item) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted empty">None</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  <h2 class="section-title">Processing</h2>
+  <section class="panel">
+    {% if groups.processing %}
+    <table class="data-table">
+      <thead><tr><th>Reference</th><th>File</th><th>Account</th><th>Date uploaded</th><th>Status</th><th class="actions-col"></th></tr></thead>
+      <tbody>
+        {% for item in groups.processing %}
+        <tr>
+          <td>{{ item.reference }}</td>
+          <td>{{ item.file_name }}</td>
+          <td>{{ item.account_name }}</td>
+          <td>{{ item.uploaded_date }}</td>
+          <td>
+            {% if item.status == 'pending' %}<span class="badge badge-archived">Pending</span>
+            {% elif item.status == 'processing' %}<span class="badge badge-changed">{{ item.progress_text }}</span>
+            {% else %}<span class="badge badge-failed">Failed</span>{% if item.error %}<div class="small error">{{ item.error }}</div>{% endif %}{% endif %}
+          </td>
+          <td class="actions">{{ actions_for(item) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted empty">Nothing is being processed.</p>
+    {% endif %}
+  </section>
+</div>

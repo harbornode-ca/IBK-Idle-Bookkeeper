@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Archived Statements{% endblock %}
+{% block content %}
+<nav class="breadcrumb"><a href="/">&larr; Clients</a> / <a href="/clients/{{ client.id }}">{{ client.name }}</a> / <a href="/clients/{{ client.id }}/statements">Statements</a> / Archived</nav>
+<div class="page-header"><h1>Archived Statements</h1></div>
+
+<section class="panel">
+  {% if rows %}
+  <table class="data-table">
+    <thead><tr><th>Reference</th><th>File</th><th>Account</th><th>Date uploaded</th><th>Status</th><th class="actions-col"></th></tr></thead>
+    <tbody>
+      {% for item in rows %}
+      <tr>
+        <td>{{ item.reference }}</td>
+        <td>{{ item.file_name }}</td>
+        <td>{{ item.account_name }}</td>
+        <td>{{ item.uploaded_date }}</td>
+        <td><span class="badge badge-archived">{{ item.status|capitalize }}</span></td>
+        <td class="actions">
+          <form method="post" action="/clients/{{ client.id }}/statements/{{ item.id }}/restore" class="inline">
+            <button type="submit">Restore</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted empty">No archived statements.</p>
+  {% endif %}
+  <p class="muted small">Restoring returns the statement to the list it was in before it was archived.</p>
+</section>
+{% endblock %}

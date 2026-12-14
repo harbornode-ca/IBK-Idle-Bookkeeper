@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}QuickBooks Import{% endblock %}
+{% block content %}
+<nav class="breadcrumb"><a href="/">&larr; Clients</a> / <a href="/clients/{{ client.id }}">{{ client.name }}</a> / QuickBooks Import</nav>
+<div class="page-header"><h1>QuickBooks Import</h1></div>
+
+<section class="panel">
+  <p class="muted">Upload the lists exported from QuickBooks Desktop 2024 as an IIF file. IBK reads accounts, customers, expense accounts, payment methods, tax codes, and vendors from it. Nothing changes until you review the differences and apply the import.</p>
+
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+  <form method="post" action="/clients/{{ client.id }}/quickbooks/import" enctype="multipart/form-data" class="upload-form">
+    <div class="dropzone" data-dropzone>
+      <p>Drop an IIF file here, or</p>
+      <label class="button">Choose File
+        <input type="file" name="file" accept=".iif" required>
+      </label>
+      <p class="muted small" data-dropzone-name></p>
+    </div>
+
+    <label class="field">
+      Reference name
+      <input type="text" name="reference" value="{{ reference }}" maxlength="60" required placeholder="e.g. QB lists Dec 2026">
+    </label>
+
+    <p class="muted small">Maximum file size: {{ max_mb }} MB.</p>
+    <div class="actions">
+      <button type="submit" class="primary">Analyze</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

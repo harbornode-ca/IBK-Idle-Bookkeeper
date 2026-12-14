@@ -1,0 +1,584 @@
+import json
+import re
+
+from helpers import fixture_bytes, pdf_bytes
+
+
+def make_client(ai_client, name="Sample Name"):
+    response = ai_client.post("/clients", data={"name": name, "show_archived": "0"})
+    return re.search(rf'href="/clients/(\d+)">{re.escape(name)}</a>', response.text).group(1)
+
+
+def import_lists(ai_client, client_id):
+    location = ai_client.post(
+        f"/clients/{client_id}/quickbooks/import",
+        data={"reference": "QB lists"},
+        files={"file": ("full-sample-qb.IIF", fixture_bytes(), "application/octet-stream")},
+        follow_redirects=False,
+    ).headers["location"]
+    ai_client.post(f"{location}/apply")
+
+
+def upload_statement(ai_client, client_id, reference="STMT NOV26", account="Chequing"):
+    return ai_client.post(
+        f"/clients/{client_id}/statements/upload",
+        data={"account": account, "reference": reference},
+        files=[("files", ("statement.pdf", pdf_bytes(), "application/pdf"))],
+        follow_redirects=False,
+    )
+
+
+def review_action(ai_client, client_id, statement, action, rows=None, confirm=False, finalized=False, **extra):
+    payload = json.dumps({"action": action, "rows": rows or [], "confirm": confirm, "finalized": finalized, **extra})
+    return ai_client.post(
+        f"/clients/{client_id}/statements/{statement}/review-actions",
+        data={"payload": payload},
+    )
+
+
+def finalize_statement(ai_client, client_id, statement):
+    first = review_action(ai_client, client_id, statement, "save_close", finalized=True)
+    assert first.json()["ready_to_finalize"] is True
+    return review_action(ai_client, client_id, statement, "save_close", confirm=True, finalized=True)
+
+
+def review_links(ai_client, client_id):
+    page = ai_client.get(f"/clients/{client_id}/statements").text
+    return re.findall(rf'/clients/{client_id}/statements/(\d+)/review', page)
+
+
+def test_client_page_locks_statements_until_lists_are_imported(ai_client):
+    client_id = make_client(ai_client)
+    page = ai_client.get(f"/clients/{client_id}").text
+    assert "is-disabled" in page
+    assert f'href="/clients/{client_id}/statements/upload"' not in page
+
+
+def test_upload_page_asks_for_lists_when_none(ai_client):
+    client_id = make_client(ai_client)
+    page = ai_client.get(f"/clients/{client_id}/statements/upload").text
+    assert "No active bank or credit accounts" in page
+
+
+def test_upload_processes_immediately_with_inline_worker(ai_client, fake_extractor):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    response = upload_statement(ai_client, client_id)
+    assert response.status_code == 303
+    assert fake_extractor.calls == [(1, "bank")]
+    [statement] = review_links(ai_client, client_id)
+    page = ai_client.get(f"/clients/{client_id}/statements").text
+    assert "STMT NOV26" in page and "Analyzed" in page
+
+
+def test_upload_errors_are_shown(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    response = ai_client.post(
+        f"/clients/{client_id}/statements/upload",
+        data={"account": "Chequing", "reference": "X"},
+        files=[("files", ("notes.docx", b"x", "application/octet-stream"))],
+    )
+    assert response.status_code == 400
+    assert "only PDF, PNG, and JPEG" in response.text
+
+
+def test_review_page_and_bulk_save_return_card(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id)
+    [statement] = review_links(ai_client, client_id)
+
+    page = ai_client.get(f"/clients/{client_id}/statements/{statement}/review")
+    assert page.status_code == 200
+    assert "POS RICKS OFFICE SUPERSTORE 55" in page.text
+    assert "Vendor: name in description" in page.text
+    assert "Finalize data" not in page.text
+    assert "data-update" not in page.text
+    assert "Export IIF" not in page.text
+
+    txn_id = re.search(r'id="txn-(\d+)"', page.text).group(1)
+    response = review_action(ai_client, client_id, statement, "save", rows=[{
+        "id": int(txn_id), "txn_type": "expense", "txn_date": "2026-11-03", "amount": "-120.00",
+        "description": "POS RICKS OFFICE SUPERSTORE 55", "vendor": "Rick's Office Superstore",
+        "expense_account": "Supplies:Office", "tax_code": "G"}])
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["ok"] is True
+    assert f'id="txn-{txn_id}"' in payload["html"]
+    assert "Supplies:Office" in payload["html"]
+
+
+def test_row_save_error_stays_on_card(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id)
+    [statement] = review_links(ai_client, client_id)
+    page = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    txn_id = re.search(r'id="txn-(\d+)"', page).group(1)
+    response = review_action(ai_client, client_id, statement, "save", rows=[{
+        "id": int(txn_id), "txn_type": "expense", "txn_date": "bad", "amount": "-1", "description": "x"}])
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["ok"] is False
+    assert "YYYY-MM-DD" in payload["html"]
+    assert 'id="txn-list"' in payload["html"]
+
+
+def finish_review(ai_client, client_id, statement):
+    page = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    ids = re.findall(r'id="txn-(\d+)"', page)
+    rows = {
+        "POS RICKS": {"txn_type": "expense", "vendor": "Rick's Office Superstore", "expense_account": "Supplies:Office", "tax_code": ""},
+        "E-TRANSFER": {"txn_type": "customer_payment", "customer": "Kitchener Blades"},
+        "PAYMENT THANK": {"txn_type": "transfer", "transfer_account": "Credit Cards:Visa", "direction": "sending"},
+        "DEPOSIT": {"txn_type": "deposit"},
+        "CHEQUE": {"txn_type": "expense", "vendor": "Dan's Auto Emporium", "expense_account": "Vehicles:Maintenance and Repairs"},
+    }
+    descriptions = re.findall(r'name="description" value="([^"]+)"', page)
+    dates = re.findall(r'name="txn_date" value="([^"]+)"', page)
+    amounts = re.findall(r'name="amount" value="([^"]+)"', page)
+    payload_rows = []
+    for txn_id, desc, date, amount in zip(ids, descriptions, dates, amounts):
+        key = next(k for k in rows if k in desc)
+        payload_rows.append({"id": int(txn_id), "txn_date": date, "amount": amount, "description": desc, **rows[key]})
+    response = review_action(ai_client, client_id, statement, "save", rows=payload_rows)
+    assert response.json()["ok"] is True
+
+
+def test_incomplete_finalized_save_close_shows_problems_then_success_redirects(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id)
+    [statement] = review_links(ai_client, client_id)
+
+    response = review_action(ai_client, client_id, statement, "save_close", finalized=True)
+    payload = response.json()
+    assert payload["ok"] is False and payload["ready_to_finalize"] is False
+    assert "Not finalized" in payload["html"]
+    assert "redirect" not in payload
+
+    review = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    assert ">Analyzed</span>" in review
+
+    finish_review(ai_client, client_id, statement)
+    response = finalize_statement(ai_client, client_id, statement)
+    assert response.json()["redirect"] == f"/clients/{client_id}/statements"
+    assert statement in review_links(ai_client, client_id)
+    assert "Reviewed" in ai_client.get(f"/clients/{client_id}/statements").text
+
+
+def test_export_downloads_iif_and_marks_completed(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id)
+    [statement] = review_links(ai_client, client_id)
+    finish_review(ai_client, client_id, statement)
+    finalize_statement(ai_client, client_id, statement)
+
+    response = ai_client.get(f"/clients/{client_id}/statements/{statement}/export")
+    assert response.status_code == 200
+    assert response.headers["content-disposition"].startswith("attachment; filename*=UTF-8''")
+    body = response.content.decode("cp1252")
+    assert "!TRNS\tTRNSTYPE" in body and "TRNS\tCHEQUE\t" in body and "TRNS\tPAYMENT\t" in body
+    assert "TRNS\tTRANSFER\t" in body
+    assert "Completed" in ai_client.get(f"/clients/{client_id}/statements").text
+
+
+def test_export_of_unfinished_statement_is_refused(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id)
+    [statement] = review_links(ai_client, client_id)
+    response = ai_client.get(f"/clients/{client_id}/statements/{statement}/export")
+    assert response.status_code == 400
+    assert "Finalise the statement" in response.text
+
+
+def test_client_export_tool_redirects_to_statement_export(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id)
+    [statement] = review_links(ai_client, client_id)
+    finish_review(ai_client, client_id, statement)
+    finalize_statement(ai_client, client_id, statement)
+    page = ai_client.get(f"/clients/{client_id}").text
+    assert "Export Tool" in page and "STMT NOV26" in page
+    response = ai_client.get(f"/clients/{client_id}/export?statement={statement}", follow_redirects=False)
+    assert response.headers["location"] == f"/clients/{client_id}/statements/{statement}/export"
+
+
+def test_archive_hides_statement(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id)
+    [statement] = review_links(ai_client, client_id)
+    ai_client.post(f"/clients/{client_id}/statements/{statement}/archive")
+    assert review_links(ai_client, client_id) == []
+
+
+def test_cancel_removes_pending_statement(ai_client, tmp_path):
+    from ibk.db import connect
+    from ibk.services import statements as service
+
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    conn = connect(tmp_path / "data" / "ibk.db")
+    [statement] = service.create_uploads(conn, tmp_path / "uploads", 50 * 1024 * 1024, int(client_id),
+                                         "Chequing", "STMT PENDING", [("a.pdf", pdf_bytes())])
+    conn.close()
+    assert "STMT PENDING" in ai_client.get(f"/clients/{client_id}/statements").text
+    ai_client.post(f"/clients/{client_id}/statements/{statement}/cancel")
+    assert "STMT PENDING" not in ai_client.get(f"/clients/{client_id}/statements").text
+
+
+def test_statements_page_polls_only_while_pending_or_processing(ai_client, tmp_path):
+    from ibk.db import connect
+    from ibk.services import statements as service
+
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    conn = connect(tmp_path / "data" / "ibk.db")
+    [statement] = service.create_uploads(conn, tmp_path / "uploads", 50 * 1024 * 1024, int(client_id),
+                                         "Chequing", "STMT WATCH", [("a.pdf", pdf_bytes())])
+    conn.close()
+
+    def update(**fields):
+        conn = connect(tmp_path / "data" / "ibk.db")
+        cols = ", ".join(f"{key} = ?" for key in fields)
+        conn.execute(f"UPDATE statements SET {cols} WHERE id = ?", (*fields.values(), statement))
+        conn.commit()
+        conn.close()
+
+    def tables():
+        return ai_client.get(f"/clients/{client_id}/statements/tables")
+
+    marker = f'data-statements-poll="/clients/{client_id}/statements/tables"'
+    page = ai_client.get(f"/clients/{client_id}/statements")
+    assert marker in page.text  # pending at load: the watcher arms
+    assert 'hx-trigger="every 3s"' not in page.text  # the JS watcher replaces the HTMX poll
+    fragment = tables()
+    assert marker in fragment.text
+    assert fragment.headers["cache-control"] == "no-store"
+
+    update(status="processing", pages_total=5, pages_done=2, cost_usd=0.07)
+    fragment = tables()
+    assert marker in fragment.text
+    assert "Page 2/5" in fragment.text
+
+    update(status="analyzed")
+    fragment = tables()
+    assert marker not in fragment.text  # done: watcher stops on the swapped-in fragment
+    assert f'/statements/{statement}/review">Review' in fragment.text
+
+    update(status="failed", error="boom")
+    fragment = tables()
+    assert marker not in fragment.text  # failed is terminal: must not poll forever
+    assert "boom" in fragment.text and "Retry" in fragment.text
+
+    script = ai_client.get("/static/js/app.js").text
+    assert "pollStatementsTables" in script and "setInterval(pollStatementsTables, 3000)" in script
+    assert "visibilitychange" in script and "statementsPoll" in script
+
+
+def test_settings_pages_and_actions(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+
+    summary = ai_client.get(f"/clients/{client_id}/quickbooks/settings").text
+    assert "Vendors" in summary and ">26<" in summary
+
+    section = ai_client.get(f"/clients/{client_id}/quickbooks/settings/vendors").text
+    assert "Accounting Cycle" in section and "Date Imported" in section
+
+    response = ai_client.post(f"/clients/{client_id}/quickbooks/settings/vendors/add", data={"name": "Acme Supply"}, follow_redirects=False)
+    assert response.status_code == 303
+    assert "Acme Supply" in ai_client.get(f"/clients/{client_id}/quickbooks/settings/vendors").text
+
+    bad = ai_client.post(f"/clients/{client_id}/quickbooks/settings/accounts/add", data={"name": "Savings", "extra": ""})
+    assert bad.status_code == 400 and "bank or credit" in bad.text
+
+    item_id = re.search(r'/quickbooks/settings/items/(\d+)/status', ai_client.get(f"/clients/{client_id}/quickbooks/settings/vendors").text).group(1)
+    ai_client.post(f"/clients/{client_id}/quickbooks/settings/items/{item_id}/status", data={"active": "0"})
+    assert "Archived" in ai_client.get(f"/clients/{client_id}/quickbooks/settings/vendors").text
+
+
+def test_vendor_defaults_second_line_and_save(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+
+    page = ai_client.get(f"/clients/{client_id}/quickbooks/settings/vendors").text
+    assert page.count("data-vendor-defaults") == 26
+    assert "Default expense account" in page and "Default tax code" in page
+    assert 'class="primary vendor-defaults-save" disabled>Save</button>' in page
+
+    item_id = re.search(r'/quickbooks/settings/items/(\d+)/defaults', page).group(1)
+    response = ai_client.post(
+        f"/clients/{client_id}/quickbooks/settings/items/{item_id}/defaults",
+        data={"default_expense_account": "Supplies:Office", "default_tax_code": ""},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    page = ai_client.get(f"/clients/{client_id}/quickbooks/settings/vendors").text
+    form = page.split(f"/items/{item_id}/defaults")[1].split("</form>")[0]
+    assert '<option value="Supplies:Office" selected>' in form
+    assert 'class="primary vendor-defaults-save" disabled>Save</button>' in form
+
+    bad = ai_client.post(
+        f"/clients/{client_id}/quickbooks/settings/items/{item_id}/defaults",
+        data={"default_expense_account": "No Such Account", "default_tax_code": ""},
+    )
+    assert bad.status_code == 400 and "not in the default expense account list" in bad.text
+
+    script = ai_client.get("/static/js/app.js").text
+    assert "data-vendor-defaults" in script and "save.disabled" in script
+
+
+def test_review_save_vendor_default_prompt_endpoint(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id, reference="STMT PROMPT")
+    [statement] = review_links(ai_client, client_id)
+
+    page = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    assert 'id="vendor-defaults-data"' in page and "Office Superstore" in page
+    defaults_map = json.loads(re.search(r'id="vendor-defaults-data">(.*?)</script>', page, re.S).group(1))
+    assert defaults_map["Rick's Office Superstore"] == {"expense_account": "", "tax_code": ""}
+    assert 'id="vendor-default-dialog"' in page and "Save as default?" in page
+    assert 'name="expense_account" data-initial-value=' in page
+    script = ai_client.get("/static/js/app.js").text
+    assert "maybePromptVendorDefault" in script and "save_vendor_default" in script
+    assert "vendor-default-dialog" in script and "declinedVendorDefaults" in script
+
+    vendor = "Rick's Office Superstore"
+    first = review_action(ai_client, client_id, statement, "save_vendor_default",
+                          vendor=vendor, field="expense_account", value="Supplies:Office")
+    payload = first.json()
+    assert payload["ok"] is True and payload["applied"] is True
+    assert payload["defaults"] == {"expense_account": "Supplies:Office", "tax_code": ""}
+
+    second = review_action(ai_client, client_id, statement, "save_vendor_default",
+                           vendor=vendor, field="expense_account", value="Vehicles:Maintenance and Repairs")
+    payload = second.json()
+    assert payload["ok"] is True and payload["applied"] is False
+    assert payload["defaults"]["expense_account"] == "Supplies:Office"
+
+    tax = review_action(ai_client, client_id, statement, "save_vendor_default",
+                        vendor=vendor, field="tax_code", value="G")
+    assert tax.json()["applied"] is True and tax.json()["defaults"]["tax_code"] == "G"
+
+    bad_value = review_action(ai_client, client_id, statement, "save_vendor_default",
+                              vendor="Dan's Auto Emporium", field="expense_account", value="No Such Account")
+    assert bad_value.status_code == 400 and bad_value.json()["ok"] is False
+
+    missing = review_action(ai_client, client_id, statement, "save_vendor_default",
+                            vendor="No Such Vendor", field="expense_account", value="Supplies:Office")
+    assert missing.status_code == 404 and missing.json()["ok"] is False
+
+    settings = ai_client.get(f"/clients/{client_id}/quickbooks/settings/vendors").text
+    assert '<option value="Supplies:Office" selected>' in settings
+    assert '<option value="G" selected>' in settings
+
+
+def test_statement_settings_keywords_and_date_format(ai_client):
+    client_id = make_client(ai_client)
+    page = ai_client.get(f"/clients/{client_id}/statement-settings").text
+    assert "PAYMENT" in page and "RETURN" in page and "DEPOSIT" in page
+
+    ai_client.post(f"/clients/{client_id}/statement-settings/keywords", data={"list_name": "payment", "keyword": "autopay"})
+    assert "AUTOPAY" in ai_client.get(f"/clients/{client_id}/statement-settings").text
+
+    duplicate = ai_client.post(f"/clients/{client_id}/statement-settings/keywords", data={"list_name": "payment", "keyword": "AUTOPAY"})
+    assert duplicate.status_code == 400 and "already" in duplicate.text
+
+    ai_client.post(f"/clients/{client_id}/statement-settings/date-format", data={"iif_date_format": "DD/MM/YYYY"})
+    assert 'value="DD/MM/YYYY" selected' in ai_client.get(f"/clients/{client_id}/statement-settings").text
+    bad = ai_client.post(f"/clients/{client_id}/statement-settings/date-format", data={"iif_date_format": "x"})
+    assert bad.status_code == 400
+
+
+def test_unknown_statement_is_404(ai_client):
+    client_id = make_client(ai_client)
+    assert ai_client.get(f"/clients/{client_id}/statements/999/review").status_code == 404
+    assert ai_client.get(f"/clients/{client_id}/quickbooks/settings/bogus").status_code == 404
+
+
+def test_restore_archived_statement_from_archived_page(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id, reference="STMT RESTORE")
+    [statement] = review_links(ai_client, client_id)
+    ai_client.post(f"/clients/{client_id}/statements/{statement}/archive")
+
+    archived = ai_client.get(f"/clients/{client_id}/statements/archived").text
+    assert "STMT RESTORE" in archived and "Restore" in archived
+    assert "Archived (1)" in ai_client.get(f"/clients/{client_id}/statements").text
+
+    response = ai_client.post(f"/clients/{client_id}/statements/{statement}/restore", follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == f"/clients/{client_id}/statements/archived"
+    assert review_links(ai_client, client_id) == [statement]
+    assert "No archived statements." in ai_client.get(f"/clients/{client_id}/statements/archived").text
+
+
+def test_cost_appears_in_analyzed_table(ai_client):
+    client_id = make_client(ai_client, "Cost Client")
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id, reference="STMT COST")
+    page = ai_client.get(f"/clients/{client_id}/statements").text
+    assert "<th>Cost</th>" in page
+    assert "$0.00" in page
+
+
+def test_sticky_buttons_have_updating_state(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id, reference="STMT BUSY")
+    [statement] = review_links(ai_client, client_id)
+    page = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    assert "data-update" not in page
+    # Left-to-right: Save, Refresh Matches, center unsaved notice, Finalized? checkbox, Save & Close.
+    bar = page.split('id="review-actions"')[1].split("</form>")[0]
+    assert bar.index('data-action="save"') < bar.index('data-action="recheck"')
+    assert bar.index('data-action="recheck"') < bar.index("data-unsaved-notice")
+    assert bar.index("data-unsaved-notice") < bar.index('id="finalized"')
+    assert bar.index('id="finalized"') < bar.index('data-action="save_close"')
+    assert "Refresh Matches" in page and "Recheck Matches" not in page
+    assert ">Save</span>" in page and "Save &amp; Close" in page
+    assert 'data-action="submit"' not in page and ">Submit</span>" not in page
+    assert 'id="finalized"' in page and "Finalized?" in page
+    assert 'id="finalized" name="finalized">' in page  # unchecked while Analyzed
+    assert 'id="finalize-dialog"' in page and "Finalize statement?" in page
+    assert "Export IIF" not in page
+    script = ai_client.get("/static/js/app.js").text
+    assert "setStickyBusy" in script and "data-busy-label" in script
+    assert "collectDirtyRows" in script
+    assert "updateUnsavedNotice" in script and "data-unsaved-notice" in script
+    assert "finalize-dialog" in script and "ready_to_finalize" in script
+    # Refresh Matches is greyed out while edits are unsaved (Save first).
+    assert 'button[data-action="recheck"]' in script
+    assert "recheck.disabled = dirty" in script
+    assert "Save your changes first" in script
+
+
+def test_recheck_endpoint_reruns_pending_rows(ai_client, tmp_path):
+    from ibk.db import connect
+
+    client_id = make_client(ai_client, "Rematch")
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id, reference="STMT REMATCH")
+    [statement] = review_links(ai_client, client_id)
+    conn = connect(tmp_path / "data" / "ibk.db")
+    conn.execute(
+        "UPDATE statement_transactions SET match_note = 'Vendor: AI matching pending' "
+        "WHERE statement_id = ? AND txn_type IN ('expense', 'customer_payment')",
+        (statement,),
+    )
+    conn.commit()
+    conn.close()
+
+    listed = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    assert "AI matching pending for" in listed
+    assert "Refresh Matches" in listed
+
+    response = review_action(ai_client, client_id, statement, "recheck")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["ok"] is True
+    assert 'id="txn-list"' in payload["html"]
+    assert "AI matching pending for" not in payload["html"]
+
+
+def test_save_unexpected_error_is_shown_on_card(ai_client, monkeypatch):
+    from ibk.services import statements as statements_service
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(statements_service, "save_transactions", boom)
+    client_id = make_client(ai_client, "Busy")
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id, reference="STMT BUSY2")
+    [statement] = review_links(ai_client, client_id)
+    page = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    txn_id = re.search(r'id="txn-(\d+)"', page).group(1)
+    response = review_action(ai_client, client_id, statement, "save", rows=[{
+        "id": int(txn_id), "txn_type": "expense", "txn_date": "2026-11-03", "amount": "-1", "description": "x"}])
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["ok"] is False
+    assert 'id="txn-list"' in payload["html"]
+    assert "database is busy" in payload["html"]
+
+
+def test_credit_payment_row_hides_other_field_groups(ai_client):
+    client_id = make_client(ai_client, "CardVis")
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id, reference="STMT VIS", account="Credit Cards:Visa")
+    [statement] = review_links(ai_client, client_id)
+    page = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+
+    # Find the Payment (transfer) card and check which groups the server rendered hidden.
+    forms = page.split('<fieldset class="txn')[1:]
+    payment_card = next(f for f in forms if "PAYMENT THANK YOU" in f)
+    assert 'data-types="transfer">' in payment_card
+    for group in ("expense", "customer_payment", "deposit"):
+        assert f'data-types="{group}" hidden>' in payment_card
+
+    expense_card = next(f for f in forms if "POS RICKS OFFICE SUPERSTORE" in f)
+    assert 'data-types="expense">' in expense_card
+    assert 'data-types="transfer" hidden>' in expense_card
+
+    script = ai_client.get("/static/js/app.js").text
+    assert "applyTypeVisibilityToForm(form)" in script
+    assert "?v=" in page  # cache-busted css/js URLs
+
+
+def test_save_close_saves_without_changing_status(ai_client):
+    client_id = make_client(ai_client, "CloseOnly")
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id, reference="STMT CLOSE")
+    [statement] = review_links(ai_client, client_id)
+
+    response = review_action(ai_client, client_id, statement, "save_close")
+    payload = response.json()
+    assert payload["ok"] is True
+    assert payload["redirect"] == f"/clients/{client_id}/statements"
+
+    review = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    assert ">Analyzed</span>" in review
+
+
+def test_finalized_save_close_saves_before_confirmation(ai_client):
+    client_id = make_client(ai_client, "SubmitSave")
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id, reference="STMT SUBMITSAVE")
+    [statement] = review_links(ai_client, client_id)
+    finish_review(ai_client, client_id, statement)
+
+    page = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    txn_id = re.search(r'id="txn-(\d+)"', page).group(1)
+    first_card = page.split(f'id="txn-{txn_id}"')[1].split("</fieldset>")[0]
+    date = re.search(r'name="txn_date" value="([^"]+)"', first_card).group(1)
+    amount = re.search(r'name="amount" value="([^"]+)"', first_card).group(1)
+    description = re.search(r'name="description" value="([^"]+)"', first_card).group(1)
+
+    step1 = review_action(ai_client, client_id, statement, "save_close", finalized=True, rows=[{
+        "id": int(txn_id), "txn_type": "expense", "txn_date": date, "amount": amount,
+        "description": description, "vendor": "Accounting Cycle",
+        "expense_account": "Supplies:Office", "tax_code": ""}])
+    assert step1.json()["ready_to_finalize"] is True
+
+    # The edit is already saved, but the statement is not Reviewed until confirmation.
+    review = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    card = review.split(f'id="txn-{txn_id}"')[1].split("</fieldset>")[0]
+    assert '<option value="Accounting Cycle" selected>' in card
+    assert ">Analyzed</span>" in review
+
+    confirmed = review_action(ai_client, client_id, statement, "save_close", confirm=True, finalized=True)
+    assert confirmed.json()["redirect"] == f"/clients/{client_id}/statements"
+    assert "Reviewed" in ai_client.get(f"/clients/{client_id}/statements").text
+
+    # Reopening a Reviewed statement pre-checks Finalized?.
+    review = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    assert 'id="finalized" name="finalized" checked>' in review

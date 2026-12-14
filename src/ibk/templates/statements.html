@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Statements{% endblock %}
+{% block content %}
+<nav class="breadcrumb"><a href="/">&larr; Clients</a> / <a href="/clients/{{ client.id }}">{{ client.name }}</a> / Statements</nav>
+<div class="page-header">
+  <h1>Statements</h1>
+  <div class="actions">
+    <a class="button" href="/clients/{{ client.id }}/statements/archived">Archived{% if archived_count %} ({{ archived_count }}){% endif %}</a>
+    <a class="button" href="/clients/{{ client.id }}/statement-settings">Settings</a>
+    <a class="button primary" href="/clients/{{ client.id }}/statements/upload">Upload Statements</a>
+  </div>
+</div>
+{% include "_statement_tables.html" %}
+{% endblock %}

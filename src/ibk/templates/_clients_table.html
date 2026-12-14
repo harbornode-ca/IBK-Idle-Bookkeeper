@@ -1,0 +1,45 @@
+<section id="clients-table" class="panel">
+  <input type="hidden" id="show-archived" name="show_archived" value="{{ '1' if show_archived else '0' }}">
+  <div class="table-meta">
+    {% if show_archived %}
+    <a href="/?show_archived=0" hx-get="/clients/table?show_archived=0" hx-target="#clients-table" hx-swap="outerHTML" hx-push-url="/?show_archived=0">Hide Archived</a>
+    {% else %}
+    <a href="/?show_archived=1" hx-get="/clients/table?show_archived=1" hx-target="#clients-table" hx-swap="outerHTML" hx-push-url="/?show_archived=1">Show Archived ({{ archived_count }})</a>
+    {% endif %}
+  </div>
+  {% if clients %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Status</th>
+        <th class="actions-col"><span class="sr-only">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for client in clients %}
+      <tr>
+        <td><a href="/clients/{{ client.id }}">{{ client.name }}</a></td>
+        <td>
+          {% if client.is_archived %}
+          <span class="badge badge-archived">Archived</span>
+          {% else %}
+          <span class="badge badge-active">Active</span>
+          {% endif %}
+        </td>
+        <td class="actions">
+          {% if client.is_archived %}
+          <button type="button" hx-post="/clients/{{ client.id }}/activate" hx-include="#show-archived" hx-target="#clients-table" hx-swap="outerHTML">Activate</button>
+          {% else %}
+          <button type="button" hx-post="/clients/{{ client.id }}/archive" hx-include="#show-archived" hx-target="#clients-table" hx-swap="outerHTML">Archive</button>
+          {% endif %}
+          <a class="button" href="/clients/{{ client.id }}">Open</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted empty">{{ 'No clients yet. Use Add Client to create one.' if not show_archived else 'No clients yet.' }}</p>
+  {% endif %}
+</section>

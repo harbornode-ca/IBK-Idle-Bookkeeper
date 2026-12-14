@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}IBK{% endblock %} - Idle Bookkeeper</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v={{ static_version }}">
+  <script src="{{ url_for('static', path='js/htmx.min.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/app.js') }}?v={{ static_version }}" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/">IBK <span>Idle Bookkeeper</span></a>
+  </header>
+  <main class="content">
+    {% block content %}{% endblock %}
+  </main>
+  <dialog id="dialog" class="dialog"></dialog>
+</body>
+</html>

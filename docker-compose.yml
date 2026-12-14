@@ -1,0 +1,25 @@
+services:
+  ibk:
+    image: ghcr.io/harbornode-ca/ibk-idle-bookkeeper:0.1.0
+    container_name: ibk
+    restart: unless-stopped
+    command: ["--config", "/config/config.toml"]
+    ports:
+      # Keep this on localhost unless the machine is on a trusted network.
+      - "127.0.0.1:8888:8888"
+    volumes:
+      - ./config.toml:/config/config.toml:ro
+      - ibk-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8888/health', timeout=3)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  ibk-data:

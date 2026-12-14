@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}QuickBooks Settings{% endblock %}
+{% block content %}
+<nav class="breadcrumb"><a href="/">&larr; Clients</a> / <a href="/clients/{{ client.id }}">{{ client.name }}</a> / QuickBooks Settings</nav>
+<div class="page-header"><h1>QuickBooks Settings</h1></div>
+
+<section class="panel">
+  <table class="data-table">
+    <thead><tr><th>Name</th><th>Total</th><th>Active</th><th>Archived</th><th class="actions-col"></th></tr></thead>
+    <tbody>
+      {% for row in summary %}
+      <tr>
+        <td>{{ row.title }}</td>
+        <td>{{ row.total }}</td>
+        <td>{{ row.active }}</td>
+        <td>{{ row.archived }}</td>
+        <td class="actions"><a class="button" href="/clients/{{ client.id }}/quickbooks/settings/{{ row.key }}">Review</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small">Archived items stay in IBK for old statements. Activate them again to use them on new transactions.</p>
+</section>
+{% endblock %}

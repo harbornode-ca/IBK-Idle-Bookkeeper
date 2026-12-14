@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Review QuickBooks Import{% endblock %}
+{% block content %}
+<nav class="breadcrumb"><a href="/">&larr; Clients</a> / <a href="/clients/{{ client.id }}">{{ client.name }}</a> / Review QuickBooks Import</nav>
+<div class="page-header">
+  <h1>Review QuickBooks Import</h1>
+  {% if pending %}
+  <div class="actions">
+    <form method="post" action="/clients/{{ client.id }}/quickbooks/imports/{{ review.id }}/discard">
+      <button type="submit">Discard</button>
+    </form>
+    <form method="post" action="/clients/{{ client.id }}/quickbooks/imports/{{ review.id }}/apply">
+      <button type="submit" class="primary">Apply Import</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<section class="panel">
+  <dl class="meta">
+    <dt>Reference</dt><dd>{{ review.reference }}</dd>
+    <dt>File</dt><dd>{{ review.file_name }}</dd>
+    <dt>Exported by</dt><dd>{{ review.product or 'Unknown' }} {{ review.version }}</dd>
+  </dl>
+  {% if review.warning %}<p class="notice warning">{{ review.warning }}</p>{% endif %}
+  {% if not pending %}<p class="notice">This import is no longer pending. It cannot be changed.</p>{% endif %}
+  <p class="muted small">Items that are not in this file are kept as they are and are never deleted. Archived items (hidden in QuickBooks) are imported with their status.</p>
+</section>
+
+{% for section in review.sections %}
+<h2 class="section-title">{{ section.title }}</h2>
+<section class="panel">
+  <p class="summary">
+    {{ section.total }} in file · {{ section.active }} active · {{ section.archived }} archived ·
+    {{ section.new }} new · {{ section.changed }} changed · {{ section.missing }} not in file
+  </p>
+  {% if section.rows %}
+  <table class="data-table">
+    <thead>
+      <tr><th>Name</th><th>Type</th><th>Status</th><th>Change</th></tr>
+    </thead>
+    <tbody>
+      {% for row in section.rows %}
+      <tr class="state-{{ row.state }}">
+        <td>{{ row.name }}</td>
+        <td>{{ row.kind_label }}</td>
+        <td>{% if row.active %}Active{% else %}Archived{% endif %}</td>
+        <td>
+          {% if row.state == 'new' %}<span class="badge badge-new">New</span>
+          {% elif row.state == 'changed' %}<span class="badge badge-changed">Changed</span>
+          {% elif row.state == 'missing' %}<span class="badge badge-archived">Not in file</span>
+          {% else %}<span class="muted">No change</span>{% endif %}
+          {% if row.fields %}
+          <ul class="changes">
+            {% for field in row.fields %}<li>{{ field }}</li>{% endfor %}
+          </ul>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted empty">Nothing in this section.</p>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,18 @@
+# Development material (local only)
+dev-files/
+dev-docs/
+IdleBookkeeper.md
+
+# Runtime data and real configuration
+config.toml
+data/
+uploads/
+*.db
+*.db-journal
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/

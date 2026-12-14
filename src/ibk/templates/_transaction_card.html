@@ -1,0 +1,69 @@
+{% macro select(name, label, items, current) -%}
+<label class="field">{{ label }}
+  <select name="{{ name }}" data-initial-value="{{ current }}">
+    <option value="">Choose…</option>
+    {% for value, text in items %}<option value="{{ value }}"{% if value == current %} selected{% endif %}>{{ text }}</option>{% endfor %}
+  </select>
+</label>
+{%- endmacro %}
+{% set error = errors.get(row.id) %}
+<fieldset class="txn{% if row.problems %} has-problems{% endif %}" id="txn-{{ row.id }}" data-txn-id="{{ row.id }}">
+  <div class="txn-head">
+    <span class="txn-pos">#{{ row.position }}</span>
+    <span class="dirty-tag" data-dirty-tag hidden>Unsaved changes</span>
+    <label class="field">Type
+      <select name="txn_type">
+        {% for value, label in type_options %}<option value="{{ value }}"{% if row.txn_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="field">Date
+      <input type="date" name="txn_date" value="{{ row.txn_date }}">
+    </label>
+    <label class="field">Amount
+      <input type="text" name="amount" value="{{ row.amount }}" inputmode="decimal">
+    </label>
+    <label class="field grow">Description
+      <input type="text" name="description" value="{{ row.description }}">
+    </label>
+  </div>
+
+  <div class="txn-fields">
+    <div class="fields" data-types="expense"{{ ' hidden' if row.txn_type != 'expense' }}>
+      {{ select("vendor", "Vendor", choices.vendor, row.vendor) }}
+      {{ select("expense_account", "Expense account", choices.expense_account, row.expense_account) }}
+      {{ select("tax_code", "Tax code", choices.tax_code, row.tax_code) }}
+    </div>
+    <div class="fields" data-types="customer_payment"{{ ' hidden' if row.txn_type != 'customer_payment' }}>
+      {{ select("customer", "Customer", choices.customer, row.customer) }}
+    </div>
+    <div class="fields" data-types="transfer"{{ ' hidden' if row.txn_type != 'transfer' }}>
+      {{ select("transfer_account", "Other account", choices.transfer_account, row.transfer_account) }}
+      {% if account_kind == "bank" %}
+      <fieldset class="radios">
+        <legend>Direction</legend>
+        <label><input type="radio" name="direction" value="sending"{% if row.direction == "sending" %} checked{% endif %}> Sending</label>
+        <label><input type="radio" name="direction" value="receiving"{% if row.direction == "receiving" %} checked{% endif %}> Receiving</label>
+      </fieldset>
+      {% else %}
+      <p class="muted small">Payment to this card. Enter the amount as a negative number.</p>
+      {% endif %}
+    </div>
+    <div class="fields" data-types="deposit"{{ ' hidden' if row.txn_type != 'deposit' }}>
+      <p class="muted small">Deposits are kept in IBK and are not exported to IIF.</p>
+    </div>
+  </div>
+
+  {% if row.cheque_number or row.notes %}
+  <p class="muted small">{% if row.cheque_number %}Cheque {{ row.cheque_number }}. {% endif %}{{ row.notes }}</p>
+  {% endif %}
+  {% if row.match_note %}<p class="match small">{{ row.match_note }}</p>{% endif %}
+  {% if row.auto_fields %}<p class="muted small">Filled automatically. Change a value to set it by hand.</p>{% endif %}
+  {% if row.flags or row.problems %}
+  <ul class="issues">
+    {% for flag in row.flags %}<li class="flag">{{ flag }}</li>{% endfor %}
+    {% for problem in row.problems %}<li>{{ problem }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+</fieldset>

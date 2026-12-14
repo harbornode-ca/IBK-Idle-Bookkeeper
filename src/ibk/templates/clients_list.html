@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Clients{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Clients</h1>
+  <button type="button" class="primary" hx-get="/clients/new" hx-include="#show-archived" hx-target="#dialog">Add Client</button>
+</div>
+{% include "_clients_table.html" %}
+{% endblock %}

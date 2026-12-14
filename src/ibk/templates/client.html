@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ client.name }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb"><a href="/">&larr; Clients</a></nav>
+
+<div class="page-header">
+  <h1>{{ client.name }}</h1>
+  <button type="button" class="link-button" hx-get="/clients/{{ client.id }}/rename" hx-target="#dialog">Rename</button>
+</div>
+{% if client.is_archived %}
+<p class="notice">This client is archived.</p>
+{% endif %}
+
+<h2 class="section-title">QuickBooks Desktop Tools</h2>
+
+<section class="panel box">
+  <h3>QuickBooks Data</h3>
+  {% if qb_last_import %}
+  <p>Last imported {{ qb_last_import }}</p>
+  {% else %}
+  <p class="muted">Status: not imported yet</p>
+  {% endif %}
+  {% if qb_pending_import %}
+  <p class="notice warning">An import is waiting for review. <a href="/clients/{{ client.id }}/quickbooks/imports/{{ qb_pending_import }}">Review it</a></p>
+  {% endif %}
+  <div class="actions">
+    <a class="button" href="/clients/{{ client.id }}/quickbooks/import">Import</a>
+    <a class="button" href="/clients/{{ client.id }}/quickbooks/settings">Settings</a>
+  </div>
+</section>
+
+<section class="panel box{% if not qb_last_import %} is-disabled{% endif %}">
+  <h3>Bank Statements</h3>
+  <div class="counts">
+    <div><span class="count">{{ statement_counts.uploaded }}</span><span class="count-label">Uploaded</span></div>
+    <div><span class="count">{{ statement_counts.analyzed }}</span><span class="count-label">Analyzed</span></div>
+    <div><span class="count">{{ statement_counts.reviewed }}</span><span class="count-label">Reviewed</span></div>
+    <div><span class="count">{{ statement_counts.completed }}</span><span class="count-label">Completed</span></div>
+  </div>
+  <div class="actions">
+    {% if qb_last_import %}
+    <a class="button" href="/clients/{{ client.id }}/statements/upload">Import</a>
+    <a class="button" href="/clients/{{ client.id }}/statements">View</a>
+    <a class="button" href="/clients/{{ client.id }}/statement-settings">Settings</a>
+    {% else %}
+    <button type="button" disabled title="Import the QuickBooks lists first">Import</button>
+    <button type="button" disabled title="Import the QuickBooks lists first">View</button>
+    <button type="button" disabled title="Import the QuickBooks lists first">Settings</button>
+    {% endif %}
+  </div>
+</section>
+
+{% if exportable and qb_last_import %}
+<h2 class="section-title">Export Tool</h2>
+<section class="panel">
+  <form method="get" action="/clients/{{ client.id }}/export" class="inline-form">
+    <label class="field">Statement
+      <select name="statement">
+        {% for item in exportable %}<option value="{{ item.id }}">{{ item.export_label }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="primary">Export to IIF</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

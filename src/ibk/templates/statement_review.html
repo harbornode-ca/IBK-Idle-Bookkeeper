@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Review {{ statement.reference }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb"><a href="/">&larr; Clients</a> / <a href="/clients/{{ client.id }}">{{ client.name }}</a> / <a href="/clients/{{ client.id }}/statements">Statements</a> / Review</nav>
+<div class="page-header">
+  <h1>{{ statement.reference }}</h1>
+  <span class="badge badge-{{ 'active' if statement.status in ('reviewed','completed') else 'archived' }}">{{ statement.status|capitalize }}</span>
+</div>
+
+<section class="panel">
+  <dl class="meta">
+    <dt>File</dt><dd>{{ statement.file_name }}</dd>
+    <dt>Account</dt><dd>{{ statement.account_name }} ({{ 'bank' if account_kind == 'bank' else 'credit card' }})</dd>
+    <dt>Period</dt><dd>{{ statement.period_start or '?' }} to {{ statement.period_end or '?' }}</dd>
+    <dt>Transactions</dt><dd>{{ rows|length }}</dd>
+  </dl>
+  <p class="muted small">Edit rows, then use Save in the bar below. Refresh Matches becomes available once your changes are saved. Tick Finalized? before Save &amp; Close to mark the review complete. Changing an expense account, payment method, or sales tax may ask whether to save it as that vendor's default. Choosing a vendor, customer, or account teaches IBK the description when the changes are saved.</p>
+</section>
+
+{% if messages %}
+<section class="panel error-panel">
+  <ul class="issues">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% set errors = {} %}
+{% include "_review_list.html" %}
+
+<div class="save-bar">
+  <form id="review-actions" class="review-actions-form" method="post" action="/clients/{{ client.id }}/statements/{{ statement.id }}/review-actions">
+    <div class="save-bar-left">
+      <button type="button" data-action="save"><span data-idle-label>Save</span><span data-busy-label hidden>Updating…</span></button>
+      <button type="button" data-action="recheck"><span data-idle-label>Refresh Matches</span><span data-busy-label hidden>Updating…</span></button>
+    </div>
+    <div class="save-bar-center">
+      <span class="dirty-tag" data-unsaved-notice hidden aria-live="polite">Unsaved changes</span>
+    </div>
+    <div class="save-bar-right">
+      <label class="checkbox">Finalized? <input type="checkbox" id="finalized" name="finalized"{% if statement.status in ('reviewed', 'completed') %} checked{% endif %}></label>
+      <button type="button" data-action="save_close" class="primary"><span data-idle-label>Save &amp; Close</span><span data-busy-label hidden>Updating…</span></button>
+    </div>
+  </form>
+</div>
+
+<script type="application/json" id="vendor-defaults-data">{{ vendor_defaults_map|tojson }}</script>
+
+<dialog id="finalize-dialog" class="dialog">
+  <div class="dialog-form">
+    <h2>Finalize statement?</h2>
+    <p>Your changes have been saved. Finalizing marks this statement Reviewed.</p>
+    <div class="dialog-actions">
+      <button type="button" id="finalize-no">No</button>
+      <button type="button" id="finalize-yes" class="primary">Yes</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="vendor-default-dialog" class="dialog">
+  <div class="dialog-form">
+    <h2>Save as default?</h2>
+    <p id="vendor-default-text"></p>
+    <div class="dialog-actions">
+      <button type="button" id="vendor-default-no">No</button>
+      <button type="button" id="vendor-default-yes" class="primary">Yes</button>
+    </div>
+  </div>
+</dialog>
+{% endblock %}

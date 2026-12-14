@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Upload Statements{% endblock %}
+{% block content %}
+<nav class="breadcrumb"><a href="/">&larr; Clients</a> / <a href="/clients/{{ client.id }}">{{ client.name }}</a> / <a href="/clients/{{ client.id }}/statements">Statements</a> / Upload</nav>
+<div class="page-header"><h1>Upload Statements</h1></div>
+
+<section class="panel">
+  <p class="muted">Upload bank or credit card statements as PDF, PNG, or JPEG. Each file is analysed in the background. You can leave this page and return later from the Statements list.</p>
+
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+  {% if not accounts %}
+  <p class="notice warning">No active bank or credit accounts yet. <a href="/clients/{{ client.id }}/quickbooks/import">Import the QuickBooks lists</a> or activate an account in Settings first.</p>
+  {% else %}
+  <form method="post" action="/clients/{{ client.id }}/statements/upload" enctype="multipart/form-data" class="upload-form">
+    <label class="field">Account
+      <select name="account" required>
+        <option value="">Choose an account…</option>
+        {% for name, kind in accounts %}
+        <option value="{{ name }}"{% if name == account %} selected{% endif %}>{{ name }} ({{ 'bank' if kind == 'bank' else 'credit card' }})</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <div class="dropzone" data-dropzone>
+      <p>Drop statement files here, or</p>
+      <label class="button">Choose File(s)
+        <input type="file" name="files" accept=".pdf,.png,.jpg,.jpeg" multiple required>
+      </label>
+      <p class="muted small" data-dropzone-name></p>
+    </div>
+
+    <label class="field">Reference name
+      <input type="text" name="reference" value="{{ reference }}" maxlength="60" required placeholder="e.g. STMT DEC26">
+    </label>
+    <p class="muted small">With several files, each gets the reference name plus a number. Maximum file size: {{ max_mb }} MB.</p>
+
+    <div class="actions">
+      <button type="submit" class="primary">Analyze</button>
+      <a class="button" href="/clients/{{ client.id }}/statements">Back</a>
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

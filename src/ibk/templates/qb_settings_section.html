@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% macro default_select(name, label, items, current) -%}
+<label class="field">{{ label }}
+  <select name="{{ name }}">
+    <option value=""{% if not current %} selected{% endif %}>No default</option>
+    {% for value, text in items %}<option value="{{ value }}"{% if value == current %} selected{% endif %}>{{ text }}</option>{% endfor %}
+  </select>
+</label>
+{%- endmacro %}
+{% block title %}{{ section_title }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb"><a href="/">&larr; Clients</a> / <a href="/clients/{{ client.id }}">{{ client.name }}</a> / <a href="/clients/{{ client.id }}/quickbooks/settings">QuickBooks Settings</a> / {{ section_title }}</nav>
+<div class="page-header"><h1>{{ section_title }}</h1></div>
+
+{% if addable %}
+<section class="panel">
+  <h2>Add</h2>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/clients/{{ client.id }}/quickbooks/settings/{{ section }}/add" class="inline-form">
+    <label class="field">Name
+      <input type="text" name="name" maxlength="120" required>
+    </label>
+    {% if section == 'accounts' %}
+    <label class="field">Type
+      <select name="extra" required>
+        <option value="bank">Bank</option>
+        <option value="credit">Credit card or line of credit</option>
+      </select>
+    </label>
+    {% elif section == 'tax_codes' %}
+    <label class="field">Description
+      <input type="text" name="extra" maxlength="120">
+    </label>
+    {% endif %}
+    <button type="submit" class="primary">Add</button>
+  </form>
+  <p class="muted small">Items added here are sent to QuickBooks as list records when a statement that uses them is exported (vendors and customers only). Other items must already exist in QuickBooks.</p>
+</section>
+{% endif %}
+
+<section class="panel section-list">
+  {% if items %}
+  <table class="data-table">
+    <thead><tr><th>Name</th><th>Type</th><th>Date Imported</th><th>Status</th><th class="actions-col"></th></tr></thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>{{ item.name }}</td>
+        <td>{{ item.kind_label }}</td>
+        <td>{{ item.imported_at or '—' }}</td>
+        <td>{% if item.active %}<span class="badge badge-active">Active</span>{% else %}<span class="badge badge-archived">Archived</span>{% endif %}</td>
+        <td class="actions">
+          <form method="post" action="/clients/{{ client.id }}/quickbooks/settings/items/{{ item.id }}/status" class="inline">
+            {% if item.active %}
+            <input type="hidden" name="active" value="0"><button type="submit">Archive</button>
+            {% else %}
+            <input type="hidden" name="active" value="1"><button type="submit">Activate</button>
+            {% endif %}
+          </form>
+        </td>
+      </tr>
+      {% if section == 'vendors' %}
+      {% set options = vendor_options[item.id] %}
+      <tr class="vendor-defaults-row">
+        <td colspan="5">
+          <form method="post" action="/clients/{{ client.id }}/quickbooks/settings/items/{{ item.id }}/defaults" class="vendor-defaults-form" data-vendor-defaults>
+            {{ default_select("default_expense_account", "Default expense account", options.expense_account, item.default_expense_account) }}
+            {{ default_select("default_tax_code", "Default tax code", options.tax_code, item.default_tax_code) }}
+            <button type="submit" class="primary vendor-defaults-save" disabled>Save</button>
+          </form>
+        </td>
+      </tr>
+      {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted empty">Nothing here yet. Import the QuickBooks lists first.</p>
+  {% endif %}
+</section>
+{% endblock %}

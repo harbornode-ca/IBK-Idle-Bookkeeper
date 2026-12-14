@@ -1,0 +1,20 @@
+<div id="review-list-wrap">
+{% if list_messages %}
+<section class="panel error-panel">
+  <ul class="issues">{% for message in list_messages %}<li>{{ message }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if ai_pending_count %}
+<section class="panel ai-pending">
+  <p><strong>AI matching pending for {{ ai_pending_count }} row{{ 's' if ai_pending_count != 1 }}.</strong> The time budget for the last update ran out, so those rows were left unmatched by AI. Use <strong>Refresh Matches</strong> in the bar below to run it again.</p>
+</section>
+{% endif %}
+<div id="txn-list" class="txn-list">
+{% for row in rows %}
+  {% set choices = options[row.id] %}
+  {% include "_transaction_card.html" %}
+{% else %}
+  <p class="muted empty">No transactions were found in this statement.</p>
+{% endfor %}
+</div>
+</div>

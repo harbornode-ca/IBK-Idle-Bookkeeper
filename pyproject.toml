@@ -1,0 +1,32 @@
+[project]
+name = "ibk"
+version = "0.1.0"
+description = "Idle Bookkeeper: turns bank statements into QuickBooks Desktop IIF imports."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.9",
+    "pymupdf>=2.2",
+    "httpx>=0.29.0",
+]
+
+[project.scripts]
+ibk = "ibk.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "httpx>=0.27",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ibk"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

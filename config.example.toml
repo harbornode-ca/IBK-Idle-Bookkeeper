@@ -1,0 +1,28 @@
+[general]
+database-dir = "/opt/ibk"
+upload-dir = "/opt/ibk/uploads"
+# Can specify 0.0.0.0 or a specific IP.
+# BE AWARE - No security has been implemented. Do not open to the public web.
+host = "127.0.0.1"
+port = 8888
+max-upload-mb = 50
+# Can specify any compatible OpenAI or Anthropic endpoint
+openai-compatible = true
+# anthropic-compatible = false
+api-endpoint = "https://openrouter.ai/api/v1"
+api-key = "put-key-here"
+ocr-model = "put-vision-model-here"
+# AI matching method: decision (default), chat, or none
+matching-method = "decision"
+# Matches at or above this confidence (percent) are filled automatically and show their score
+match-threshold = 85
+# Decisions API model used when matching-method is "decision" (e.g. typesafe/jev-1.14)
+decision-model = "put-decision-model-here"
+# Chat model used when matching-method is "chat"; blank uses ocr-model
+chat-model = ""
+# Price per million tokens for the model above, used when the provider does not report a cost
+input-price-per-million = 0.0
+output-price-per-million = 0.0
+# Chat matching model prices; used only when chat-model is set (blank chat-model uses the ocr-model prices above)
+chat-input-price-per-million = 0.0
+chat-output-price-per-million = 0.0
