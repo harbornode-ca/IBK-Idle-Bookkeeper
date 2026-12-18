@@ -3,10 +3,6 @@
 {% block content %}
 <div class="page-header">
   <h1>Clients</h1>
-  <div class="actions">
-    <a class="button" href="/quickbooks-prep.IIF" download>Download QuickBooks Prep IIF</a>
-    <button type="button" class="primary" hx-get="/clients/new" hx-include="#show-archived" hx-target="#dialog">Add Client</button>
-  </div>
 </div>
 {% include "_clients_table.html" %}
 {% endblock %}

@@ -35,31 +35,33 @@
     {{ section.new }} new · {{ section.changed }} changed · {{ section.missing }} not in file
   </p>
   {% if section.rows %}
-  <table class="data-table">
-    <thead>
-      <tr><th>Name</th><th>Type</th><th>Status</th><th>Change</th></tr>
-    </thead>
-    <tbody>
-      {% for row in section.rows %}
-      <tr class="state-{{ row.state }}">
-        <td>{{ row.name }}</td>
-        <td>{{ row.kind_label }}</td>
-        <td>{% if row.active %}Active{% else %}Archived{% endif %}</td>
-        <td>
-          {% if row.state == 'new' %}<span class="badge badge-new">New</span>
-          {% elif row.state == 'changed' %}<span class="badge badge-changed">Changed</span>
-          {% elif row.state == 'missing' %}<span class="badge badge-archived">Not in file</span>
-          {% else %}<span class="muted">No change</span>{% endif %}
-          {% if row.fields %}
-          <ul class="changes">
-            {% for field in row.fields %}<li>{{ field }}</li>{% endfor %}
-          </ul>
-          {% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Name</th><th>Type</th><th>Status</th><th>Change</th></tr>
+      </thead>
+      <tbody>
+        {% for row in section.rows %}
+        <tr class="state-{{ row.state }}">
+          <td>{{ row.name }}</td>
+          <td>{{ row.kind_label }}</td>
+          <td>{% if row.active %}Active{% else %}Archived{% endif %}</td>
+          <td>
+            {% if row.state == 'new' %}<span class="badge badge-new">New</span>
+            {% elif row.state == 'changed' %}<span class="badge badge-changed">Changed</span>
+            {% elif row.state == 'missing' %}<span class="badge badge-archived">Not in file</span>
+            {% else %}<span class="muted">No change</span>{% endif %}
+            {% if row.fields %}
+            <ul class="changes">
+              {% for field in row.fields %}<li>{{ field }}</li>{% endfor %}
+            </ul>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
   {% else %}
   <p class="muted empty">Nothing in this section.</p>
   {% endif %}

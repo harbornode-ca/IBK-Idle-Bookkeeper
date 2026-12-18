@@ -16,7 +16,21 @@ def test_main_page_empty_state(ibk_client):
     assert "No clients yet" in response.text
     assert "Show Archived (0)" in response.text
     assert 'href="/quickbooks-prep.IIF"' in response.text
-    assert "Download QuickBooks Prep IIF" in response.text
+    assert "Download IIF" in response.text
+    assert 'aria-label="Download QuickBooks Prep IIF"' in response.text
+
+
+def test_main_page_sticky_bar_control_order(ibk_client):
+    page = ibk_client.get("/").text
+    assert '<nav class="bottom-bar"' in page
+    bar = page.split('<nav class="bottom-bar"', 1)[1].split("</nav>", 1)[0]
+    left = bar.split('class="bottom-bar-left"', 1)[1].split("</div>", 1)[0]
+    center = bar.split('class="bottom-bar-center"', 1)[1].split("</div>", 1)[0]
+    right = bar.split('class="bottom-bar-right"', 1)[1].split("</div>", 1)[0]
+    assert "Show Archived (0)" in left
+    assert 'href="/quickbooks-prep.IIF"' in center and "Download IIF" in center
+    assert "Add Client" in right
+    assert bar.index("Show Archived") < bar.index("Download IIF") < bar.index("Add Client")
 
 
 def test_quickbooks_prep_iif_download(ibk_client):
@@ -83,6 +97,17 @@ def test_show_archived_lists_archived_clients(ibk_client):
     assert "Sample Name" in page.text
     assert "badge-archived" in page.text
     assert "Hide Archived" in page.text
+
+
+def test_clients_table_partial_updates_archived_toggle(ibk_client):
+    add_client(ibk_client, "Sample Name")
+    client_id = first_client_id(ibk_client)
+    ibk_client.post(f"/clients/{client_id}/archive", data={"show_archived": "0"})
+    response = ibk_client.get("/clients/table?show_archived=1")
+    assert response.status_code == 200
+    assert "Sample Name" in response.text
+    assert "Hide Archived" in response.text
+    assert '<nav class="bottom-bar"' in response.text
 
 
 def test_archive_unknown_client_is_404(ibk_client):

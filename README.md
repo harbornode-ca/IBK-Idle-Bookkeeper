@@ -6,7 +6,7 @@ IBK helps a bookkeeper turn bank and credit card statements into QuickBooks Desk
 
 ## Status
 
-Version 0.1.0 covers the full workflow:
+Version 0.2.0 covers the full workflow with the refreshed interface:
 
 1. Create a client and import the QuickBooks lists (IIF). Review the differences before applying.
 2. Adjust the lists in QuickBooks Settings and set the statement settings (IIF date format, keywords).
@@ -14,6 +14,8 @@ Version 0.1.0 covers the full workflow:
 4. Review each transaction, finalize the statement, and export an IIF file to import into QuickBooks.
 
 Deposits are kept for review but are not exported. Customer payments go to Undeposited Funds in QuickBooks. Refunds are exported as reversing deposits (bank) or card refunds (card). Archived statements can be restored from the Statements page.
+
+Authentication and a global settings page are planned for version 0.3.0.
 
 ## Requirements
 

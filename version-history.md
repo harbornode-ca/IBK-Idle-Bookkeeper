@@ -2,6 +2,13 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 
+## 0.2.0 - Interface refresh
+
+- **Clean Glitchtype UI:** the whole app uses cream paper surfaces, ink hairline borders, 15px blocks, yellow primary actions, subtle RGB glitch hover/focus effects, and a locally bundled VT323 font with an OFL license. Tables scroll horizontally on narrow screens, and forms, dialogs, dropzones, review cards, and the sticky save bar share the new visual language.
+- **Main-page sticky bar:** Show/Hide Archived is on the left, Download IIF is centered, and Add Client is on the right. The bar refreshes with HTMX table updates and reserves bottom space so it never covers the client list.
+- **QuickBooks preparation file:** `QuickBooks-Prep.IIF` creates the bank account `Transfer Out`, vendor `00-Vendor`, and customer `00-Customer`; it is downloadable from the main page at `/quickbooks-prep.IIF` and included in the Docker image.
+- **Roadmap:** authentication and a global settings page move to 0.3.0.
+
 ## 0.1.0 - Foundation
 
 - Phases 4 to 8 (complete):

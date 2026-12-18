@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
+from ibk import __version__
+
 DATE_FORMATS = {
     "YYYY-MM-DD": "%Y-%m-%d",
     "MM/DD/YYYY": "%m/%d/%Y",
@@ -17,7 +19,7 @@ UNDEPOSITED_ACCOUNT = "Undeposited Funds"
 
 HEADER = (
     "!HDR\tPROD\tVER\tREL\tIIFVER\tDATE\tTIME\tACCNTNT\tACCNTNTSPLITTIME\n"
-    "HDR\tIBK\t0.1.0\tRelease\t1\t{today}\t0\tN\t0\n"
+    "HDR\tIBK\t{version}\tRelease\t1\t{today}\t0\tN\t0\n"
 )
 TRNS_HEADER = "!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tDOCNUM\tMEMO\tPAYMETH\n"
 PLAIN_SPL_HEADER = "!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO\n"
@@ -77,7 +79,7 @@ def build(
         transaction, is_coded = _transaction(line, date_format)
         (coded if is_coded else plain).extend(transaction)
 
-    out = [HEADER.format(today=today)]
+    out = [HEADER.format(today=today, version=__version__)]
     if new_vendors:
         out.append("!VEND\tNAME\tHIDDEN\n")
         out.extend(_row("VEND", name, "N") for name in new_vendors)
