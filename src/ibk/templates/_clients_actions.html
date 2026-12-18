@@ -1,0 +1,15 @@
+<nav class="bottom-bar" aria-label="Client actions">
+  <div class="bottom-bar-left">
+    {% if show_archived %}
+    <a class="button" href="/?show_archived=0" hx-get="/clients/table?show_archived=0" hx-target="#clients-table" hx-swap="outerHTML" hx-push-url="/?show_archived=0">Hide Archived</a>
+    {% else %}
+    <a class="button" href="/?show_archived=1" hx-get="/clients/table?show_archived=1" hx-target="#clients-table" hx-swap="outerHTML" hx-push-url="/?show_archived=1">Show Archived ({{ archived_count }})</a>
+    {% endif %}
+  </div>
+  <div class="bottom-bar-center">
+    <a class="button" href="/quickbooks-prep.IIF" download title="Download QuickBooks Prep IIF" aria-label="Download QuickBooks Prep IIF">Download IIF</a>
+  </div>
+  <div class="bottom-bar-right">
+    <button type="button" class="primary" hx-get="/clients/new" hx-include="#show-archived" hx-target="#dialog">Add Client</button>
+  </div>
+</nav>
