@@ -5,6 +5,7 @@ from ibk.services.iif import parse
 from ibk.services.qb_lists import ListItem
 
 FIXTURE = Path(__file__).parent / "fixtures" / "full-sample-qb.IIF"
+REFERENCE = Path(__file__).parent.parent / "testing" / "ReferenceQB.IIF"
 
 
 def items_by_kind(items):
@@ -23,7 +24,7 @@ def test_fixture_maps_to_expected_kinds():
         "customer": 29,
         "payment_method": 11,
         "tax_code": 6,
-        "tax_rate": 8,
+        "tax_rate": 12,  # 8 COMPTAX items + 4 STAX groups
         "vendor": 26,
     }
 
@@ -34,6 +35,36 @@ def test_fixture_tax_rates_are_sales_and_purchase():
     assert ("GST On Sales 5.0%", "5.0", "Sales") in rates
     assert ("PST On Purchase 8.0%", "8.0", "Purchase") in rates
     assert all(side in ("Sales", "Purchase") for _, _, side in rates)
+
+
+def test_stax_groups_are_imported_with_member_rates():
+    items = qb_lists.extract_items(parse(FIXTURE.read_bytes()))
+    groups = {i.name: i.detail for i in items if i.kind == "tax_rate" and "members" in i.detail}
+    group = groups["GST 5.0%, PST 8.0% Purchase"]
+    assert group["side"] == "Purchase"
+    assert group["rate"] == "13.0"
+    assert group["members"] == ["GST On Purchase 5.0%", "PST On Purchase 8.0%"]
+    assert groups["GST 5.0%, PST 8.0% Sales"]["side"] == "Sales"
+
+
+def test_reference_file_resolves_purchase_items():
+    items = qb_lists.extract_items(parse(REFERENCE.read_bytes()))
+    rates = {i.name: i.detail for i in items if i.kind == "tax_rate"}
+    codes = {i.name: i.detail for i in items if i.kind == "tax_code"}
+
+    assert rates["PST (ON) on purchases"]["side"] == "Purchase"
+    assert rates["PST (ON) on purchases"]["rate"] == "8.0"
+    group = rates["Standard ON Purchases"]
+    assert group["side"] == "Purchase"
+    assert group["rate"] == "13.0"
+    assert group["members"] == ["GST (ITC)", "PST (ON) on purchases"]
+
+    assert codes["G"]["purchase_tax_item"] == "GST (ITC)"
+    assert codes["H"]["purchase_tax_item"] == "HST (ON) (ITC)"
+    assert codes["P"]["purchase_tax_item"] == "PST (ON) on purchases"
+    assert codes["S"]["purchase_tax_item"] == "Standard ON Purchases"
+    assert codes["Z"]["purchase_tax_item"] == "HST (ITC) Zero Rated"
+    assert codes["E"]["purchase_tax_item"] == ""
 
 
 def test_itc_items_are_purchase_rates():

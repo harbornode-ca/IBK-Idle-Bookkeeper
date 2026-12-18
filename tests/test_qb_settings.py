@@ -20,7 +20,7 @@ def test_summary_counts_match_the_import(db, client_id):
         "customers": (29, 29, 0),
         "expense_accounts": (26, 26, 0),
         "payment_methods": (11, 11, 0),
-        "tax_codes": (14, 14, 0),
+        "tax_codes": (18, 18, 0),
         "vendors": (26, 26, 0),
     }
 

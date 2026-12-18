@@ -214,8 +214,49 @@ class Lists:
             return ["GST", "PST"]
         return None
 
+    def _component(self, name: str) -> tuple[str, str] | None:
+        """A named, active purchase tax item as (name, rate percent)."""
+
+        entry = self.entry("tax_rate", name)
+        if entry is None or not entry.active or entry.detail.get("side") != "Purchase":
+            return None
+        try:
+            rate = Decimal(entry.detail.get("rate", ""))
+        except InvalidOperation:
+            return None
+        return name, format(rate.normalize(), "f")
+
+    def _mapped_item_name(self, code: str) -> str:
+        entry = self.entry("tax_code", code)
+        return (entry.detail.get("purchase_tax_item") or "").strip() if entry else ""
+
+    def _mapped_components(self, code: str) -> list[tuple[str, str]] | None:
+        """Components from the purchase tax item mapped to a code, if one was imported."""
+
+        name = self._mapped_item_name(code)
+        if not name:
+            return None
+        item = self.entry("tax_rate", name)
+        if item is None or not item.active:
+            return None
+        members = item.detail.get("members")
+        if members:
+            names = members if isinstance(members, (list, tuple)) else str(members).split(",")
+            components = []
+            for member in names:
+                component = self._component(str(member).strip())
+                if component is None:
+                    return None
+                components.append(component)
+            return components
+        component = self._component(name)
+        return [component] if component else None
+
     def tax_code_components(self, code: str) -> list[tuple[str, str]] | None:
         """Purchase components (name, rate percent) a tax code stands for, or None if unresolvable."""
+
+        if self._mapped_item_name(code):
+            return self._mapped_components(code)
 
         prefixes = self._code_prefixes(code)
         if prefixes is None:
@@ -236,6 +277,24 @@ class Lists:
 
     def tax_code_problem(self, code: str) -> str:
         """Why a tax code has no purchase rate, naming the purchase item that is missing."""
+
+        entry = self.entry("tax_code", code)
+        mapped_name = (entry.detail.get("purchase_tax_item") or "").strip() if entry else ""
+        if mapped_name:
+            item = self.entry("tax_rate", mapped_name)
+            if item is None:
+                return f"Tax code “{code}” has no purchase tax item “{mapped_name}” in the tax rate list."
+            if not item.active:
+                return f"Tax code “{code}” uses archived purchase tax item “{mapped_name}”."
+            members = item.detail.get("members")
+            if members:
+                names = members if isinstance(members, (list, tuple)) else str(members).split(",")
+                missing = [str(name).strip() for name in names if self._component(str(name).strip()) is None]
+                if missing:
+                    joined = " and ".join(f"“{name}”" for name in missing)
+                    return f"Tax code “{code}” is missing purchase tax items {joined}."
+            elif self._component(mapped_name) is None:
+                return f"Tax code “{code}” has no active purchase tax item “{mapped_name}”."
 
         prefixes = self._code_prefixes(code)
         if prefixes is None:

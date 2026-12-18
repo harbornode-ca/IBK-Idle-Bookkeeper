@@ -47,3 +47,23 @@ def test_headers_redeclared_mid_file_apply_to_following_rows():
 def test_rows_without_header_are_ignored():
     iif = parse(b"ACCNT\tOrphan\tBANK\n")
     assert iif.rows("ACCNT") == []
+
+
+def test_ordered_rows_keep_stax_group_boundaries():
+    text = (
+        "!INVITEM\tNAME\tINVITEMTYPE\tDESC\tHIDDEN\n"
+        "INVITEM\tGST on purchases\tCOMPTAX\tGST on purchases\tN\n"
+        "!INVITEM\tNAME\tINVITEMTYPE\tDESC\tHIDDEN\n"
+        "INVITEM\tStandard ON Purchases\tSTAX\tGST and PST on purchases\tN\n"
+        "INVITEM\tGST on purchases\tCOMPTAX\t\tN\n"
+        "ENDTAX\n"
+    ).encode("utf-8")
+    iif = parse(text)
+    ordered = [(tag, row.get("NAME", "")) for tag, row in iif.ordered if tag in ("INVITEM", "ENDTAX")]
+    assert ordered == [
+        ("INVITEM", "GST on purchases"),
+        ("INVITEM", "Standard ON Purchases"),
+        ("INVITEM", "GST on purchases"),
+        ("ENDTAX", ""),
+    ]
+    assert iif.rows("ENDTAX") == [{}]
