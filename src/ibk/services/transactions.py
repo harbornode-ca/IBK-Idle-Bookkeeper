@@ -243,7 +243,7 @@ class Lists:
         if prefixes == ["ZERO"]:
             return f"Tax code “{code}” has no known purchase tax rate (no active GST, HST or PST On Purchase item at 0%)."
         missing = [p for p in prefixes if self._purchase_component(p, nonzero=True) is None]
-        items = " and ".join(f"{p} On Purchase item above 0%" for p in missing)
+        items = " and ".join(f"{p} purchase tax item above 0%" for p in missing)
         return f"Tax code “{code}” has no known purchase tax rate (no active {items} in the tax rate list)."
 
     def tax_code_percent(self, code: str) -> str | None:

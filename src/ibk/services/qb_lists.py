@@ -124,7 +124,7 @@ def extract_items(iif: IifFile) -> list[ListItem]:
         name = record.get("NAME", "")
         if "On Sales" in name:
             side = "Sales"
-        elif "On Purchase" in name:
+        elif "On Purchase" in name or "(ITC)" in name:
             side = "Purchase"
         else:
             continue

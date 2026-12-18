@@ -189,6 +189,15 @@ def test_hst_code_uses_hst_purchase_rate_for_subtotal():
     assert row_problems(expense_row(tax_code="H"), "credit", "Visa", lists, for_export=True) == []
 
 
+def test_gst_itc_item_resolves_g_code():
+    lists = lists_for(
+        ("tax_rate", "GST (ITC)", True, True, {"rate": "5.0", "side": "Purchase", "account": "GST/HST Payable"}),
+        ("tax_code", "G", True, True, {"description": "GST Only", "taxable": "Y"}),
+    )
+    assert lists.tax_code_percent("G") == "5"
+    assert lists.tax_code_net_cents("G", 10500) == 10000
+
+
 def test_missing_purchase_item_is_named_in_problem():
     lists = lists_for(
         ("vendor", "Rick's", True, True, {}),
@@ -199,7 +208,7 @@ def test_missing_purchase_item_is_named_in_problem():
     )
     problems = row_problems(expense_row(tax_code="G"), "credit", "Visa", lists, for_export=True)
     assert problems == [
-        "Tax code “G” has no known purchase tax rate (no active GST On Purchase item above 0% in the tax rate list)."
+        "Tax code “G” has no known purchase tax rate (no active GST purchase tax item above 0% in the tax rate list)."
     ]
 
 
