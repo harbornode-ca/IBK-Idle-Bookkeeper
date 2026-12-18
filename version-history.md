@@ -2,6 +2,13 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 
+## 0.2.1 - Cirrus interface
+
+- **Cirrus-inspired UI:** replaced the terminal styling with a calm cloudy-sky backdrop, translucent white cards, pill controls, soft shadows, and sky-blue, citrus-orange, and meadow-green accents. The font is now locally bundled Manrope.
+- **Floating sticky bar:** the main-page bar is now a softly shadowed floating pill with Show/Hide Archived on the left, Download IIF centered, and Add Client on the right.
+- **Forms and tables:** cleaner spacing, soft row dividers, rounded status pills, gentle focus rings, and pill primary/secondary buttons across all screens.
+- **Roadmap:** authentication and a global settings page remain planned for 0.3.0.
+
 ## 0.2.0 - Interface refresh
 
 - **Clean Glitchtype UI:** the whole app uses cream paper surfaces, ink hairline borders, 15px blocks, yellow primary actions, subtle RGB glitch hover/focus effects, and a locally bundled VT323 font with an OFL license. Tables scroll horizontally on narrow screens, and forms, dialogs, dropzones, review cards, and the sticky save bar share the new visual language.
