@@ -48,7 +48,7 @@ def test_first_import_is_all_new_and_stores_file(db, client_id, upload_dir):
         "customers": (29, 29, 0, 0),
         "expense_accounts": (26, 26, 0, 0),
         "payment_methods": (11, 11, 0, 0),
-        "tax_codes": (14, 14, 0, 0),
+        "tax_codes": (18, 18, 0, 0),
         "vendors": (26, 26, 0, 0),
     }
     assert review.warning is None

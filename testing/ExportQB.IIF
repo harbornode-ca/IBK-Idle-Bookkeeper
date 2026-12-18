@@ -1,0 +1,159 @@
+!HDR	PROD	VER	REL	IIFVER	DATE	TIME	ACCNTNT	ACCNTNTSPLITTIME
+HDR	QuickBooks Premier	Version 34.0C	Release R22P	1	2023-12-31	1704075548	N	0
+!ACCNT	NAME	REFNUM	TIMESTAMP	ACCNTTYPE	OBAMOUNT	DESC	ACCNUM	SCD	BANKNUM	EXTRA	HIDDEN	DELCOUNT	USEID
+ACCNT	Chequing	8	1199213999	BANK	"114,196.40"		1000	0			N	0	N
+ACCNT	Accounts Receivable	10	1199214000	AR	"23,578.30"		1200	4021			N	0	N
+ACCNT	Inventory Asset	11	1199214000	OCASSET	"19,720.80"		1120	4061		INVENTORYASSET	N	0	N
+ACCNT	Undeposited Funds	12	1199214000	OCASSET	"4,162.64"		1499	4002		UNDEPOSIT	N	0	N
+ACCNT	Property Plant & Equipment	47	1229378455	FIXASSET	0.00		1800	0			N	0	N
+ACCNT	Property Plant & Equipment:Computer Equipment	48	1229378455	FIXASSET	0.00		1840-0	0			N	0	N
+ACCNT	Property Plant & Equipment:Computer Equipment:Accum. Amort.	49	1229378455	FIXASSET	0.00		1840-99	0			N	0	N
+ACCNT	Property Plant & Equipment:Computer Equipment:Cost	50	1229378455	FIXASSET	"5,940.00"			0			N	0	N
+ACCNT	Property Plant & Equipment:Computer Software	51	1229378455	FIXASSET	0.00		1845-0	0			N	0	N
+ACCNT	Property Plant & Equipment:Computer Software:Accum. Amort.	52	1229378455	FIXASSET	0.00		1845-99	0			N	0	N
+ACCNT	Property Plant & Equipment:Computer Software:Cost	53	1229378455	FIXASSET	832.00			0			N	0	N
+ACCNT	Property Plant & Equipment:Vehicles	57	1229378455	FIXASSET	0.00		1850-1	0			N	0	N
+ACCNT	Property Plant & Equipment:Vehicles:Accum. Amort.	58	1229378455	FIXASSET	0.00		1850-99	0			N	0	N
+ACCNT	Property Plant & Equipment:Vehicles:Cost	59	1229378455	FIXASSET	"6,480.00"			0			N	0	N
+ACCNT	Accounts Payable	6	1193851066	AP	"-3,685.01"		2000	4607			N	0	N
+ACCNT	Credit Cards	22	1199214380	CCARD	0.00		2050	0			N	1	N
+ACCNT	Credit Cards:MasterCard	42	1199214365	CCARD	"-9,654.15"		2051	0			N	1	N
+ACCNT	Credit Cards:Visa	13	1199214000	CCARD	"-7,966.05"		2052	0			N	0	N
+ACCNT	GST/HST Payable	4	1193777349	OCLIAB	"-2,707.48"		2200	4621			N	0	N
+ACCNT	PST Payable	5	1193777349	OCLIAB	"-1,794.31"		2240	4621			N	0	N
+ACCNT	Payroll Liabilities	2	1193777303	OCLIAB	"-8,009.71"		2100	4611			N	0	N
+ACCNT	Term Loan	21	1201804982	LTLIAB	"-96,150.00"		2400	0			N	1	N
+ACCNT	Retained Earnings	3	1193777322	EQUITY	0.00	Retained Earnings	3100	4812		RETEARNINGS	N	1	N
+ACCNT	Sales	17	1199214000	INC	"-426,258.88"	Sales	4010	4836			N	0	N
+ACCNT	Cost of Goods Sold	23	1199214000	COGS	"8,154.00"	Cost of Goods Sold	5000	4942		COGS	N	0	N
+ACCNT	Subcontractors	25	1199214000	COGS	0.00		5100	0			N	0	N
+ACCNT	Bank Fees	19	1201805142	EXP	0.00		6900	0			N	1	N
+ACCNT	Bank Fees:Interest	18	1201805151	EXP	"3,300.00"		6905	0			N	1	N
+ACCNT	Bank Fees:Service Charges	46	1222811561	EXP	176.00		6910	0			N	0	N
+ACCNT	Freight/Shipping	29	1199214000	EXP	0.00		6200	0			N	0	N
+ACCNT	Insurance	30	1199214000	EXP	0.00	Insurance	6420	5071			N	0	N
+ACCNT	Insurance:Liability Insurance	31	1199214000	EXP	"2,695.00"	Liability Insurance	6425	5071			N	0	N
+ACCNT	Payroll Expenses	1	1193777302	EXP	"317,982.39"		6560	5182		QBPEXPENSE	N	0	N
+ACCNT	Professional Fees	32	1199214000	EXP	0.00	Professional Fees	6645	5116			N	0	N
+ACCNT	Professional Fees:Accounting	33	1199214000	EXP	"5,142.84"	Accounting Fees	6650	5118			N	0	N
+ACCNT	Professional Fees:Legal	20	1199214415	EXP	"3,390.00"		6655	0			N	1	N
+ACCNT	PST Expenses	34	1199214000	EXP	0.00		6250	5097			N	0	N
+ACCNT	Rent	35	1199214000	EXP	"17,400.00"		6500	0			N	0	N
+ACCNT	Sales Discounts	28	1199215199	EXP	15.00		6950	0			N	1	N
+ACCNT	Supplies	36	1199214000	EXP	0.00	Supplies	6770	5191			N	0	N
+ACCNT	Supplies:Marketing	37	1199214000	EXP	"11,050.00"	Marketing Supplies	6780	5191			N	0	N
+ACCNT	Supplies:Office	38	1199214000	EXP	"2,805.69"	Office Supplies	6790	5107			N	0	N
+ACCNT	Taxes	39	1199214000	EXP	0.00	Taxes	6820	5481			N	0	N
+ACCNT	Taxes:Federal	40	1199214000	EXP	0.00	Federal Taxes	6830	5481			N	0	N
+ACCNT	Taxes:Provincial	41	1199214000	EXP	0.00	Provincial Taxes	6840	5481			N	0	N
+ACCNT	Utilities	43	1199214000	EXP	0.00		6600	0			N	0	N
+ACCNT	Utilities:Electricity	14	1199214597	EXP	"4,158.06"		6605	0			N	1	N
+ACCNT	Utilities:Phone	16	1199214558	EXP	"1,727.22"		6610	0			N	1	N
+ACCNT	Vehicles	15	1199214620	EXP	0.00		6300	0			N	1	N
+ACCNT	Vehicles:Fuel	24	1199214644	EXP	"3,010.77"		6310	0			N	1	N
+ACCNT	Vehicles:Maintenance and Repairs	27	1199214659	EXP	308.48		6320	0			N	1	N
+ACCNT	Vendor Discounts	44	1199214000	EXP	0.00		6955	0			N	0	N
+ACCNT	Estimates	26	1201815502	NONPOSTING	0.00		4	0		ESTIMATE	N	1	N
+ACCNT	Purchase Orders	45	1199214000	NONPOSTING	0.00		2	0		PURCHORDER	N	0	N
+!CUSTNAMEDICT	INDEX	LABEL	CUSTOMER	VENDOR	EMPLOYEE
+!ENDCUSTNAMEDICT
+CUSTNAMEDICT	0	Spouse's Name	Y	Y	Y
+CUSTNAMEDICT	1	Customer Since	Y	N	N
+CUSTNAMEDICT	2	Vendor Since	N	Y	N
+CUSTNAMEDICT	3	Contact's Birthday	Y	Y	N
+CUSTNAMEDICT	4	Website	Y	Y	N
+CUSTNAMEDICT	5		N	N	N
+CUSTNAMEDICT	6		N	N	N
+CUSTNAMEDICT	7		N	N	N
+CUSTNAMEDICT	8		N	N	N
+CUSTNAMEDICT	9		N	N	N
+CUSTNAMEDICT	10		N	N	N
+CUSTNAMEDICT	11		N	N	N
+CUSTNAMEDICT	12		N	N	N
+CUSTNAMEDICT	13		N	N	N
+CUSTNAMEDICT	14		N	N	N
+CUSTNAMEDICT	15		N	N	N
+CUSTNAMEDICT	16		N	N	N
+CUSTNAMEDICT	17		N	N	N
+CUSTNAMEDICT	18		N	N	N
+CUSTNAMEDICT	19		N	N	N
+CUSTNAMEDICT	20		N	N	N
+CUSTNAMEDICT	21		N	N	N
+CUSTNAMEDICT	22		N	N	N
+CUSTNAMEDICT	23		N	N	N
+CUSTNAMEDICT	24		N	N	N
+CUSTNAMEDICT	25		N	N	N
+CUSTNAMEDICT	26		N	N	N
+CUSTNAMEDICT	27		N	N	N
+CUSTNAMEDICT	28		N	N	N
+CUSTNAMEDICT	29		N	N	N
+ENDCUSTNAMEDICT
+!CUST	NAME	REFNUM	TIMESTAMP	BADDR1	BADDR2	BADDR3	BADDR4	BADDR5	SADDR1	SADDR2	SADDR3	SADDR4	SADDR5	PHONE1	PHONE2	FAXNUM	EMAIL	NOTE	CONT1	CONT2	CTYPE	TERMS	TAXABLE	SALESTAXCODE	LIMIT	RESALENUM	REP	TAXITEM	NOTEPAD	SALUTATION	COMPANYNAME	FIRSTNAME	MIDINIT	LASTNAME	CUSTFLD1	CUSTFLD2	CUSTFLD3	CUSTFLD4	CUSTFLD5	CUSTFLD6	CUSTFLD7	CUSTFLD8	CUSTFLD9	CUSTFLD10	CUSTFLD11	CUSTFLD12	CUSTFLD13	CUSTFLD14	CUSTFLD15	JOBDESC	JOBTYPE	JOBSTATUS	JOBSTART	JOBPROJEND	JOBEND	HIDDEN	DELCOUNT	PRICELEVEL
+CUST	"Cioran,Jason"	5	1199214003	"Cioran,Jason"	57 River Avenue	"Montreal, QC"	H2E 9V3		"Cioran,Jason"	57 River Avenue	"Montreal, QC"	H2E 9V3		902-9020	555-4161	555-9999			Jason Cioran		Referral	Due on receipt	Y	G	"25,000.00"		Lynette Farriot:3:CW			Ms		Hilda		Allin		Mar. 1999		6-Jun														0				N	0	Wholesale
+CUST	"Bain, Chris"	6	1199214003	"Bain, Chris"	45 Amber Ave.	"Regina, SK"	S0K 6O9		"Bain, Chris"	45 Amber Ave.	"Regina, SK"	S0K 6O9		985-5895	204-2040	514-9999			Chris Bain		From advertisement	Due on receipt	Y	G	500.00					Mr.		Chris		Bain																		0				N	0	Wholesale
+CUST	Cash Sales	11	1199214003	Cash Sales					Cash Sales														Y	G																												0				N	0	
+CUST	"Moise, Daniel"	14	1199214004	"Moise, Daniel"	77 Huntley Street	"Ottawa, ON"	K7U 3R5		"Moise, Daniel"	77 Huntley Street	"Ottawa, ON"	K7U 3R5		999-9998	112-2121	553-2677			Daniel Moise		From advertisement	Due on receipt	Y	G						Mr		Daniel		Moise																		0				N	0	Wholesale
+CUST	"Ko, Adwin"	15	1199214004	Adwin Ko	1015 - 13th Ave W	"Vancouver, BC"	V8M 2X6		Adwin Ko	1015 - 13th Ave W	"Vancouver, BC"	V8M 2X6		204-2040	613-6131	553-2677			Adwin Ko		From advertisement	Due on receipt	Y	G	"1,000.00"					Mr.	Franztastic Corp.	Adwin		ko																		0				N	0	
+CUST	"Downs, Matthew"	16	1199214004	"Downs, Matthew"	224 North River Rd	"Edmonton, AB"	T4B 2R8		"Downs, Matthew"	224 North River Rd	"Edmonton, AB"	T4B 2R8		112-2121	204-2040	878-8787			Matthew Downs		Referral	Net 15	Y	G	"1,500.00"					Mr.		Matthew		Downs	Kathy	2002		Sept. 9														0				N	0	
+CUST	"Euretig,Rachel"	17	1199214004	"Euretig, Rachel"	133 Sunnyside Blvd	"Vancouver, BC"	V2H 1S0		"Euretig, Rachel"	133 Sunnyside Blvd	"Vancouver, BC"	V2H 1S0		555-3060	809-7777	909-0900			Rachel Euretig		From advertisement	Net 15	Y	G	"1,000.00"					Mr.		Rachel		Euretig																		0				N	0	
+CUST	Kitchener Blades	53	1200607710	Kitchener Blades	4342 McKenzie	"Kitchener, ON M6Y 4R3"													Scotty Sternman			Net 15	N	.			Kyle Kilat:3:KL				Kitchener Blades	Scotty		Sternman																		0				N	0	
+CUST	"Kitchener Blades:Ho, Gorman"	18	1199214004	"Ho, Gorman"	1845 Base Line Rd	"Toronto, ON"	M9J 7I0		"Ho, Gorman"	1845 Base Line Rd	"Toronto, ON"	M9J 7I0		555-6141	985-5895	780-8007			Gorman Ho		From advertisement	Net 15	Y	G	"25,000.00"		Kyle Kilat:3:KL			Mr.		Gorman		Ho																		0				N	0	
+CUST	"Kitchener Blades:Draper, Adriene"	20	1199214004	"Draper, Adriene"	5455 Rue De Terrebonne	"Ottawa, ON"	K5R 2K9		"Draper, Adriene"	5455 Rue De Terrebonne	"Ottawa, ON"	K5R 2K9		878-8787	902-9020	222-2622			Adriene Draper		From advertisement	Net 15	Y	G	"1,000.00"		Christiane Spenard:3:RL			Mr.		Brian		Mackay																		0				N	0	
+CUST	"Kitchener Blades:Walker, Carol"	21	1199214004	"Walker, Carol"	545 Mapleque Road	"Vancouver, BC"	V7A 8F4		"Walker, Carol"	545 Mapleque Road	"Vancouver, BC"	V7A 8F4		222-2622	555-9999	809-7777			Carol Walker		Referral	Net 15	Y	G	"1,500.00"		Christiane Spenard:3:RL			Mr.		Carol		Walker	Michelle	1997		Sept. 27														0				N	0	
+CUST	"Kitchener Blades:Barata, Luis"	22	1199214004	"Barata, Luis"	304 Champlain Street	"Montreal, QC"	H2G 4R0		"Barata, Luis"	304 Champlain Street	"Montreal, QC"	H2G 4R0		809-7777	316-1116	204-2040			Luis Barata		From advertisement	Due on receipt	Y	G	"1,000.00"					Mr.		Luis		Barata																		0				N	0	
+CUST	"Kitchener Blades:Woodcroft, Deb"	23	1199214004	"Woodcroft, Deb"	640 Lake Heights Road	"Regina, SK"	S0K 6O9		"Woodcroft, Deb"	640 Lake Heights Road	"Regina, SK"	S0K 6O9		514-9999	553-2677	878-8787			Deb Woodcroft		From advertisement	1% 10 Net 30	Y	G	"1,500.00"							Deb		Woodcroft																		0				N	0	
+CUST	"Kitchener Blades:Burgess, Jordan"	24	1199214004	"Burgess, Jordan"	1208 Bidwell St.	"Saint John, NB"	E5Y 6X8		"Burgess, Jordan"	1208 Bidwell St.	"Saint John, NB"	E5Y 6X8		613-6131	555-6141	909-0900			Jordan Burgess		Referral	2% 10 Net 30	Y	G	"25,000.00"		Kyle Kilat:3:KL			Mrs.		Jordan		Burgess	Glen	Jan. 2003		13-May														0				N	0	
+CUST	Road Runners	51	1226959276	Road Runners	Peter Pucklington									780 456-8885					Peter Pucklington	Eva	Owner	Due on receipt	N	.			Kyle Kilat:3:KL			Mr	Road Runners Hockey	Peter		Pucklington																		0				N	0	
+CUST	"Road Runners:Lis, Scott"	19	1199214004	"Lis, Scott"	19 McLaughlin Cres.	"Winnipeg, MB"	R2F 2Q2		"Lis, Scott"	19 McLaughlin Cres.	"Winnipeg, MB"	R2F 2Q2		555-4161	999-9998	985-5895			Scott Lis		From advertisement	Net 15	Y	G	"1,000.00"					Mr.		Scott		Lis																		0				N	0	
+CUST	"Road Runners:Flier, Diana"	25	1199214004	"Flier, Diana"	422 Worthington St. E.	"Vancouver, BC"	V8X 6D9		"Flier, Diana"	422 Worthington St. E.	"Vancouver, BC"	V8X 6D9		878-8787	999-9998	555-4161			Diana Flier		From advertisement	Net 30	Y	G	"1,000.00"		Kyle Kilat:3:KL			Mr.		Diana		Flier																		0				N	0	
+CUST	"Road Runners:Gibson, Christina"	26	1199214004	"Gibson, Christina"	8728 - 103 Street NW	"Winnipeg, MB"	R5M 2E8		"Gibson, Christina"	8728 - 103 Street NW	"Winnipeg, MB"	R5M 2E8		555-9999	985-5895	316-1116			Christina Gibson		From advertisement	Net 15	Y	G	"1,000.00"					Mr.		Christina		Gibson																		0				N	0	
+CUST	"Road Runners:Folsom,Trudie"	27	1199214004	"Folsom,Trudie"	1308 Arbutus St.	"Regina, SK"	S4T 2F2		"Folsom,Trudie"	1308 Arbutus St.	"Regina, SK"	S4T 2F2		316-1116	514-9999	613-6131			Trudie Folsom		From advertisement	Net 15	Y	G	"10,000.00"					Mr.		Trudie		Folsom																		0				N	0	
+CUST	"Road Runners:Gunes, Burc"	28	1199214004	"Gunes, Burc"	87 River Avenue				"Gunes, Burc"	87 River Avenue				999-9998	222-2622	613-6131			Burc Gunes				Y	G	"1,000.00"					Mr.		Burc		Gunes																		0				N	0	
+CUST	"Road Runners:MacDonald, Tracy"	29	1199214004	"MacDonald, Tracy"	257 Newfoundland Dr	"Toronto, ON"	M8W 7A9		"MacDonald, Tracy"	257 Newfoundland Dr	"Toronto, ON"	M8W 7A9		514-9999	555-3060	555-6141			Tracy MacDonald		Referral	Net 15	Y	G	"25,000.00"					Mr.		Tracy		MacDonald																		0				N	0	
+CUST	Special	50	1197754898	Special																			N																													0				N	0	
+CUST	Team Green	52	1200607459	Team Green	David Yamaha	1233 Robson	"Vancouver, BC Y4R 3Y3"							604 777-8889					David Yamaha				N	.							Team Green	David		Yamaha																		0				N	0	
+CUST	"Team Green:Bentley, Karen"	7	1199214003	"Bentley, Karen"	17 Amber Ave.	"Toronto, ON"	M3G 0G3		"Bentley, Karen"	17 Amber Ave.	"Toronto, ON"	M3G 0G3		909-0900	780-8007	112-2121			Karen Bentley		From advertisement	Due on receipt	Y	G						Mrs.		Karen		Bentley	Keith	2000		Aug. 14														0				N	0	
+CUST	"Team Green:Billington, Mary"	8	1199214003	"Billington, Mary"	27 Norman Wesley Way	"Montreal, QC"	H3I 7K5		"Billington, Mary"	27 Norman Wesley Way	"Montreal, QC"	H3I 7K5		553-2677	909-0900	999-9998			Mary Billington		From advertisement	Due on receipt	Y	G	"5,000.00"					Mrs.		Mary		Billington																		0				N	0	
+CUST	"Team Green:Blitz, Richard"	9	1199214003	"Blitz, Richard"	365 Lakeshore Dr	"Regina, SK"	S6A 2P0		"Blitz, Richard"	365 Lakeshore Dr	"Regina, SK"	S6A 2P0		985-5895	999-9998	514-9999			Richard Blitz		Referral	Due on receipt	Y	G	"25,000.00"					Mr.		Richard		Blitz	Marina	Nov. 1999		Nov. 29														0				N	0	
+CUST	"Team Green:Canha, Frank"	10	1199214003	"Canha, Frank"	242 Machray Ave	"Ottawa, ON"	K4Q 7L9		"Canha, Frank"	242 Machray Ave	"Ottawa, ON"	K4Q 7L9		999-9998	878-8787	316-1116			Frank Canha		From advertisement	Due on receipt	N	E	"1,000.00"					Mr.		Frank		Canha																		0				N	0	
+CUST	"Team Green:Castleman, Vendy"	12	1199214003	"Castleman, Vendy"	15 Spencer Ave.	"North Bay, ON"	P8B 9M9		"Castleman, Vendy"	15 Spencer Ave.	"North Bay, ON"	P8B 9M9		204-2040	878-8787	902-9020			Vendy Castleman		Referral	Due on receipt	Y	P	500.00		Lynette Farriot:3:CW		01-01-2008: Always pays on time	Mrs.		Vendy		Castleman	George	1996		13-Jan	www.sportsemporium.com													0				N	0	
+CUST	"Team Green:Carpenter, Joe"	13	1199214004	"Carpenter, Joe"	2305 Arbutus St.	"Montreal, QC"	H7X 5B2		"Carpenter, Joe"	2305 Arbutus St.	"Montreal, QC"	H7X 5B2		780-8007	514-9999	204-2040			Joe Carpenter		Referral	1% 10 Net 30	Y	G	"15,000.00"					Mr.		Joe		Carpenter	Gord	1997		7-Jul														0				N	0	
+!VEND	NAME	REFNUM	TIMESTAMP	PRINTAS	ADDR1	ADDR2	ADDR3	ADDR4	ADDR5	VTYPE	CONT1	CONT2	PHONE1	PHONE2	FAXNUM	EMAIL	NOTE	TAXID	LIMIT	TERMS	NOTEPAD	SALUTATION	COMPANYNAME	FIRSTNAME	MIDINIT	LASTNAME	CUSTFLD1	CUSTFLD2	CUSTFLD3	CUSTFLD4	CUSTFLD5	CUSTFLD6	CUSTFLD7	CUSTFLD8	CUSTFLD9	CUSTFLD10	CUSTFLD11	CUSTFLD12	CUSTFLD13	CUSTFLD14	CUSTFLD15	T4A	HIDDEN	DELCOUNT
+VEND	Accounting Cycle	61	1195057396	Accounting Cycle	#102 11302-119 St	"Edmonton, AB T5G 2X4"					Accounting Cycle		780 628-2405			Andrew@accountingcycle.com				Net 30			Accounting Cycle	Andrew		Holmes																N	N	0
+VEND	Andre's Mechanical	37	1199226698	Andre's Mechanical	Andre's Mechanical	6412 av des Erables	"Vancouver, BC"	V5M 5M5			Andre Prefontaine		604 999-9998		604 999-9999					2% 10 Net 30			Andre's Mechanical	Andre		Prefontaine																N	N	0
+VEND	B. Bron Barrister and Solicitor	44	1199226883	B. Bron Barrister and Solicitor	B. Bron Barrister and Solicitor	348 Worthington St. E.	"Toronto, ON"	M4H 2H2			B. Bron		909 909-0900		909 909-0901					Net 30			B. Bron Barrister and Solicitor	B.		Bron																N	N	0
+VEND	Bank of Royals	55	1222811548		Bank of Royals																																					N	N	0
+VEND	Barata's Fine Wines	40	1199226698	Barata's Fine Wines	Barata's Fine Wines	4895 King Edward Ave.	"Barrie, ON"	M2H 4G4			Luis Barata		809 809-7777		809 809-7778					Net 30		Mr	Barata's Fine Wines	Luis		Barata																N	N	0
+VEND	Blitz Marketing	31	1199226581	Blitz Marketing	Blitz Marketing	317 Pearce St.	"Toronto, ON"	M3E 3E4			Richard Blitz		555-5555		555-5556					Net 30		Mr	Blitz Cleaning	Richard		Blitz																N	N	0
+VEND	Children's Charities	49	1201811931	Children's Charities	Matthew Peterson						Matthew Peterson		416-123-1234										Children's Charities	Matthew		Peterson																N	N	0
+VEND	Craig's Lists of Stuff	33	1199226581	Craig's Lists of Stuff	Craig's Lists of Stuff	6 Cudmore Ln.	"Ottawa, ON"	K2H 3J4			Craig Sherstan		222 222-2622		222 222-2623					Net 30			Craig's Lists of Stuff	Craig		Sherstan																N	N	0
+VEND	Dan's Auto Emporium	56	1229383849	Dan's Auto Emporium	Dan's Auto Emporium	320 Croydon Ave.	"Ottawa, ON"	K5J 6T5			Dan		613 613-6131		613 613-6132					Net 30			Dan's Auto Emporium	Dan		McMahon																N	N	0
+VEND	Daniel's	41	1199226698	Daniel's	Daniel's	Salmonier Line	"Montreal, QC"	H2S L1G			Daniel Moise		514 878-8787		514 878-8788					Net 30		Mr	Daniel's	Daniel		Moise																N	N	0
+VEND	Dobson's Properties	32	1199226581	Dobson's Properties	Dobson's Properties	4202 England Road	"Ottawa, ON"	K3K 2K3			Jacquelyn Dobson		859-8595							Due on receipt			Dobson's Properties	Jacquelyn		Dobson																N	N	0
+VEND	Fisher Supplies	42	1199226698	Fisher Supplies	Fisher Supplies	8227 Dunant Road	Halifax NS	B1B 2B0			Roy Fisher		212 112-2121		212 112-2122					Net 30			Fisher Supplies	Roy		Fisher																N	N	0
+VEND	Gunes's Marketing	43	1199226698	Gunes's Marketing	Gunes's Marketing	9343 83 St. NW	"Ottawa, ON"	K3R 3R2			Burc Gunes		613 316-1116		613 316-1117					Net 30		Mr	Gunes's Marketing	Burc		Gunes																N	N	0
+VEND	Insurance Experts	38	1199226698	Insurance Experts	Insurance Experts	2624 Shooter Dr.	"Kitchener, ON"	M4Y 2M9			Dustin Chok									Due on receipt			Insurance Experts	Dustin		Chok																N	N	0
+VEND	Jeanne's Compu-Excellence	57	1229383849	Jeanne's Compu-Excellence	Jeanne's Compu-Excellence	4234 King Cole Blvd.	"Toronto, ON"	M3P 3M3		Utilities	Jeanne Herr									Net 15			Jeanne's Compu-Excellence	Jeanne		Herr																N	N	0
+VEND	Jesse's Convenience Store	39	1199226698	Jesse's Convenience Store	Jesse's Convenience Store	220 Spinnaker Dr	"Regina, SK"	S6U 9Y0			Jesse Craig		306 306-1111		306 306-1112					Net 60			Jesse's Convenience Store	Jesse		Craig																N	N	0
+VEND	Minister of Finance	3	1193777349		Minister of Finance					Tax agency																																N	N	0
+VEND	Minister of Finance (ON)	62	1195057414																																							N	N	0
+VEND	Ministère du Revenu	2	1193777303		Ministère du Revenu																																					N	N	0
+VEND	Receiver General	1	1193777303		Receiver General					Tax agency																																N	N	0
+VEND	Rick's Office Superstore	30	1199226580	Rick's Office Superstore	Rick's Office Superstore	101 Marion St.	"Regina, SK"	S3S 3T5			Rick Silva		306 555-3060		306 555-3061					Net 30			Rick's Office Superstore	Rick		Silva																N	N	0
+VEND	Roger's and Company CA's	34	1199226581	Roger's and Company CA's	Roger's and Company CA's	320 Croydon Ave.	"Ottawa, ON"	K5J 6T5			Roger Hoang		613 613-6131		613 613-6132					Net 30			Roger's and Company CA's	Roger		Hoang																N	N	0
+VEND	Sheldon's Software House	58	1229383849	Sheldon's Software House	Sheldon's Software House	6412 av des Erables	"Vancouver, BC"	V5M 5M5			Sheldon		604 999-9998		604 999-9999					2% 10 Net 30			Sheldon's Software House	Sheldon		Porcina																N	N	0
+VEND	The Phone Co	35	1199226581	The Phone Co	The Phone Co	4234 King Cole Blvd.	"Toronto, ON"	M3P 3M3		Utilities										Net 15			The Phone Co																			N	N	0
+VEND	Totman's	59	1229383849	Totman's	Totman's	101 Marion St.	"Regina, SK"	S3S 3T5			Mike		306 555-3060		306 555-3061					Net 30			Totman's	Mike		Totman																N	N	0
+VEND	Utility Corp	36	1199226581	Utility Corp	Utility Corp	9958 - 67 Street	"Toronto, ON"	M2R 4R2		Utilities			905 553-2677							Net 10			Utility Corp																			N	N	0
+!PAYMETH	NAME	REFNUM	TIMESTAMP	HIDDEN
+PAYMETH	Cash	1	1193777311	N
+PAYMETH	Cash/Cheque	10	1199214244	N
+PAYMETH	Money Order	7	1204322099	N
+PAYMETH	Cheque	2	1193777311	N
+PAYMETH	American Express	3	1193777349	N
+PAYMETH	Discover	5	1193777349	N
+PAYMETH	MasterCard	8	1193777349	N
+PAYMETH	Visa	9	1193777349	N
+PAYMETH	Debit	4	1193777349	N
+PAYMETH	Dir Debit	6	1193777349	N
+PAYMETH	Interac Debit	11	1245917812	N

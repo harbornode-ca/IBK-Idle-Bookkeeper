@@ -1,0 +1,7 @@
+Tax Code,Description,Tax Item for Purchases
+H,HST (ON) Only, HST (ON)(ITC)
+G,GST Only,GST (ITC)
+P,PST Only,PST (ON) on purchases
+S,Standard Taxes (GST/PST),Standard ON Purchases
+Z,GST/HST Zero Rated,HST (ITC) Zero Rated
+E,Tax Exempt, This is none taxable so no tax item.

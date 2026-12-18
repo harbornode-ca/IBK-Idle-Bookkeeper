@@ -47,7 +47,7 @@ Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 - Missing pages show a styled error page.
 - Tests for configuration, schema creation, the app, the client service, and the client routes. The main flows were also checked in headless Chrome.
 - QuickBooks list import (Phase 3): upload an IIF lists export with a reference name, review each section's new, changed, and not-in-file items with the field-level changes, then apply or discard. Nothing changes until applied. Items missing from a new export are kept, never deleted.
-- The import reads accounts (bank and credit, including lines of credit as credit accounts), expense accounts, customers, vendors, payment methods, tax codes, and tax rates (sales and purchase, from the COMPTAX items). Archived (hidden in QuickBooks) items are imported as archived. Windows-1252 files are supported.
+- The import reads accounts (bank and credit, including lines of credit as credit accounts), expense accounts, customers, vendors, payment methods, tax codes, and tax rates (sales and purchase, from the COMPTAX items and STAX groups). Archived (hidden in QuickBooks) items are imported as archived. Windows-1252 files are supported.
 - Warns when the file was not exported from QuickBooks Desktop 2024 (version 34).
 - Client page: Import is now enabled, a pending import links to its review, and the last applied import date shows under QuickBooks Data. The statements box unlocks after the first applied import.
 - Test fixture `tests/fixtures/full-sample-qb.IIF` is the sample QuickBooks export, committed with the owner's approval.

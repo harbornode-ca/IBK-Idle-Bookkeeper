@@ -198,6 +198,40 @@ def test_gst_itc_item_resolves_g_code():
     assert lists.tax_code_net_cents("G", 10500) == 10000
 
 
+def test_stax_group_mapping_calculates_combined_rate():
+    lists = lists_for(
+        ("tax_rate", "GST (ITC)", True, True, {"rate": "5.0", "side": "Purchase", "account": "GST/HST Payable"}),
+        ("tax_rate", "PST (ON) on purchases", True, True, {"rate": "8.0", "side": "Purchase", "account": ""}),
+        ("tax_rate", "Standard ON Purchases", True, True, {
+            "rate": "13.0", "side": "Purchase",
+            "members": ["GST (ITC)", "PST (ON) on purchases"], "account": "",
+        }),
+        ("tax_code", "S", True, True, {
+            "description": "Standard Taxes (GST/PST)", "taxable": "Y",
+            "purchase_tax_item": "Standard ON Purchases",
+        }),
+    )
+    assert lists.tax_code_percent("S") == "13"
+    assert lists.tax_code_net_cents("S", 11300) == 10000
+    assert lists.tax_code_tax_splits("S", 11300) == [
+        ("GST/HST Payable", 500, "GST (ITC)"),
+        ("PST Payable", 800, "PST (ON) on purchases"),
+    ]
+
+
+def test_mapped_purchase_item_is_named_in_problem():
+    lists = lists_for(
+        ("vendor", "Rick's", True, True, {}),
+        ("expense_account", "Supplies:Office", True, True, {}),
+        ("payment_method", "Visa", True, True, {}),
+        ("tax_code", "G", True, True, {
+            "description": "GST Only", "taxable": "Y", "purchase_tax_item": "GST (ITC)",
+        }),
+    )
+    problems = row_problems(expense_row(tax_code="G"), "credit", "Visa", lists, for_export=True)
+    assert problems == ["Tax code “G” has no purchase tax item “GST (ITC)” in the tax rate list."]
+
+
 def test_missing_purchase_item_is_named_in_problem():
     lists = lists_for(
         ("vendor", "Rick's", True, True, {}),

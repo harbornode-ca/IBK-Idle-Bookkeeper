@@ -1,0 +1,360 @@
+!HDR	PROD	VER	REL	IIFVER	DATE	TIME	ACCNTNT	ACCNTNTSPLITTIME
+HDR	QuickBooks Premier	Version 34.0C	Release R22P	1	2026-12-18	1797622139	N	0
+!ACCNT	NAME	REFNUM	TIMESTAMP	ACCNTTYPE	OBAMOUNT	DESC	ACCNUM	SCD	BANKNUM	EXTRA	HIDDEN	DELCOUNT	USEID
+ACCNT	TD Canada Trust 580	48	1416838003	BANK	"166,151.83"		1000	0	2083-5208580		N	0	N
+ACCNT	Accounts Receivable	55	1416841503	AR	0.00	Unpaid or unapplied customer invoices and credits	1100	0			N	0	N
+ACCNT	Petty cash	81	1607637164	OCASSET	100.00		1101	0			N	0	N
+ACCNT	Undeposited Funds	54	1416841424	OCASSET	0.00	"Funds received, but not yet deposited to a bank account"	1200	0		UNDEPOSIT	N	0	N
+ACCNT	Prepaid Expense & Deposits	33	1416837745	OCASSET	0.00		1300	4155			N	0	N
+ACCNT	Land	29	1416837745	FIXASSET	0.00	Land owned by the company	1510	4161			N	0	N
+ACCNT	Building	17	1416837745	FIXASSET	"3,273,646.81"	"Buildings, permanently attached fixtures, and improvements on company-owned (or leased) land"	1700	4211			N	0	N
+ACCNT	Acc Depn Building	11	1416837745	FIXASSET	"-1,167,714.51"	"Accumulated depreciation on equipment, buildings and improvements"	1715	0			N	0	N
+ACCNT	Accounts Payable	8	1416837728	AP	0.00	Unpaid or unapplied vendor bills or credits	2100	0			N	0	N
+ACCNT	Due to/from Andrew Adamek	82	1607637348	OCLIAB	"-829,771.83"		1440	0			N	0	N
+ACCNT	RBC Line of Credit	77	1543247404	OCLIAB	0.00		2000	0			N	0	N
+ACCNT	Accrued Liabilities	49	1416838210	OCLIAB	"-69,385.00"		2101	0			N	0	N
+ACCNT	HST Paid	6	1416837728	OCLIAB	0.00	"Tax amounts collected on sales and paid on purchases, with the balance due to the federal government"	2201	0			N	0	N
+ACCNT	Payroll Liabilities	4	1416837728	OCLIAB	0.00	"Unpaid payroll liabilities. Amounts withheld or accrued, but not yet paid"	2400	0			N	0	N
+ACCNT	Corporate Taxes Payable	75	1513002517	OCLIAB	"17,030.04"		2500	0			N	0	N
+ACCNT	GST/QST Payable	7	1416837728	OCLIAB	0.00	"Tax amounts collected on sales and paid on purchases, with the balance due to the Québec government"	2553	0			N	0	N
+ACCNT	PST Payable (ON)	10	1416837743	OCLIAB	0.00	"Tax amounts collected on sales, with the balance due to the Ontario provincial government"	2555	0			N	0	N
+ACCNT	Customer Deposits	69	1512768524	OCLIAB	"-30,000.00"		2560	0			N	0	N
+ACCNT	RBC Loan	58	1416847291	OCLIAB	0.00		2600	0			N	0	N
+ACCNT	Ford Loan	63	1416927880	OCLIAB	0.00		2610	0			N	0	N
+ACCNT	Due to/from ADA Homes	50	1416838326	LTLIAB	"-897,737.78"		1400	0			N	0	N
+ACCNT	Due to/from Diane Adamek	45	1416837745	EQUITY	"-252,168.19"	Monies taken out of the business by the owner	1450	0			N	0	N
+ACCNT	Opening Balance Equity	5	1416837728	EQUITY	0.00	Opening balances during setup post to this account. The balance of this account should be zero after completing your setup	3000	0		OPENBAL	N	0	N
+ACCNT	Shareholder Distributions	46	1416837745	EQUITY	"47,470.54"	Distributions to shareholders	31400	0			N	0	N
+ACCNT	Common Stock	43	1416837745	EQUITY	-1.00	Value of corporate stock	3200	0			N	0	N
+ACCNT	Class A Special Shares	79	1543248446	EQUITY	-100.00		3210	0			N	0	N
+ACCNT	Dividends Paid	44	1416837745	EQUITY	"59,000.00"	Dividends to shareholders	3300	0			N	0	N
+ACCNT	RDTOH	73	1512771319	EQUITY	"-22,616.00"		3310	0			N	0	N
+ACCNT	Retained Earnings	47	1416837745	EQUITY	"417,335.00"	Undistributed earnings of the business	3500	0		RETEARNINGS	N	0	N
+ACCNT	Rent Income	20	1416837745	INC	"-4,861,475.59"		4100	4836			N	0	N
+ACCNT	Office Rent	65	1455125614	INC	"-1,562.00"		5370	0			N	0	N
+ACCNT	Subcontractor	38	1416837745	COGS	"8,022.79"	Subcontracted services for client projects	5020	4958			N	0	N
+ACCNT	5060 - Appraisal Fees	68	1481752228	EXP	"9,567.79"			0			N	0	N
+ACCNT	"Memberships, Fees & Dues"	67	1481734682	EXP	925.35			0			N	0	N
+ACCNT	Interest	71	1512770088	EXP	-15.42		4200	0			N	0	N
+ACCNT	Management Fees	3	1416837728	EXP	"93,238.94"	Payroll expenses	5000	0		QBPEXPENSE	N	0	N
+ACCNT	Construction Supplies	53	1416840643	EXP	"72,916.25"		5030	0			N	0	N
+ACCNT	Waste Disposal	57	1416846983	EXP	258.52		5040	0			N	0	N
+ACCNT	Survey Costs	51	1416838535	EXP	"6,910.01"		5050	0			N	0	N
+ACCNT	Interest & Bank Charges	15	1416837745	EXP	"87,760.43"	"Bank account service fees, bad check charges and other bank fees"	5100	5082			N	0	N
+ACCNT	Advertising	52	1416838589	EXP	"1,372.43"		5150	0			N	0	N
+ACCNT	Repairs & Maintenance	64	1416933305	EXP	"443,057.40"		5160	0			N	0	N
+ACCNT	Office Supplies	32	1416837745	EXP	"1,054.16"	Office supplies expense	5200	5106			N	0	N
+ACCNT	Accounting	34	1416837745	EXP	"24,333.50"	Payments to attorneys and other professionals for services rendered	5300	5116			N	0	N
+ACCNT	Legal Fees	60	1416849039	EXP	"1,036.80"		5310	0			N	0	N
+ACCNT	Professional Fees	61	1416849714	EXP	"21,741.29"		5320	0			N	0	N
+ACCNT	Insurance	27	1416837745	EXP	"248,893.59"	Insurance expenses	5350	5071			N	0	N
+ACCNT	Engineering Costs	56	1416846441	EXP	"6,607.62"		5360	0			N	0	N
+ACCNT	Vehicle	66	1481728388	EXP	"38,411.65"		5390	0			N	0	N
+ACCNT	Amortization	22	1416837745	EXP	"1,167,714.51"	"Depreciation on equipment, buildings and improvements"	5400	5063			N	0	N
+ACCNT	Wages	70	1512769064	EXP	"318,580.00"		5425	0			N	0	N
+ACCNT	WSIB	62	1416855937	EXP	10.29		5460	0			N	0	N
+ACCNT	Utilities	40	1416837745	EXP	"194,174.69"	"Water, electricity, garbage, and other basic utilities expenses"	5500	5216			N	0	N
+ACCNT	Property Taxes	59	1416848754	EXP	"863,372.60"		5600	0			N	0	N
+ACCNT	Suspense	85	1734038974	EXP	0.00		5750	0			N	0	N
+ACCNT	Income Tax Expense	72	1512770458	EXP	"452,417.95"		5900	0			N	0	N
+ACCNT	Ask my Accountant	76	1513024806	EXP	0.00		6500	0			N	0	N
+ACCNT	5700 Penalties and Interest	78	1543247776	EXEXP	834.54			0	5700		N	0	N
+ACCNT	Donations	84	1608128637	EXEXP	"1,600.00"		5210	0			N	0	N
+ACCNT	Property Management expense	83	1607637904	EXEXP	"87,000.00"		5510	0			N	0	N
+ACCNT	Sales Orders	80	1543343075	NONPOSTING	0.00	"Orders from customers to be filled, work to be performed, or items to be shipped"	90200	0			N	0	N
+!CUSTITEMDICT	INDEX	LABEL	INUSE
+!ENDCUSTITEMDICT
+CUSTITEMDICT	0		N
+CUSTITEMDICT	1		N
+CUSTITEMDICT	2		N
+CUSTITEMDICT	3		N
+CUSTITEMDICT	4		N
+CUSTITEMDICT	5		N
+CUSTITEMDICT	6		N
+CUSTITEMDICT	7		N
+CUSTITEMDICT	8		N
+CUSTITEMDICT	9		N
+CUSTITEMDICT	10		N
+CUSTITEMDICT	11		N
+CUSTITEMDICT	12		N
+CUSTITEMDICT	13		N
+CUSTITEMDICT	14		N
+ENDCUSTITEMDICT
+!INVITEM	NAME	REFNUM	TIMESTAMP	INVITEMTYPE	DESC	PURCHASEDESC	ACCNT	ASSETACCNT	COGSACCNT	QNTY	VALUE	PRICE	COST	TAXABLE	SALESTAXCODE	PAYMETH	TAXVEND	PREFVEND	REORDERPOINT	EXTRA	CUSTFLD1	CUSTFLD2	CUSTFLD3	CUSTFLD4	CUSTFLD5	DEP_TYPE	ISPASSEDTHRU	HIDDEN	DELCOUNT	USEID	ISNEW	PO_NUM	SERIALNUM	WARRANTY	LOCATION	VENDOR	ASSETDESC	SALEDATE	SALEEXPENSE	NOTES	ASSETNUM	COSTBASIS	ACCUMDEPR	UNRECBASIS	PURCHASEDATE
+INVITEM	Rent	16	1416841703	SERV	Rent income	Rent income	Rent Income					0.00	0.00	N												0	N	N	0	N	Y								0.00			0.00	0.00	0.00	
+INVITEM	GST	1	1416837743	COMPTAX	GST on sales		HST Paid					5.0%	0.00	N			Receiver General									0	N	N	0	N	Y								0.00			0.00	0.00	0.00	
+INVITEM	GST (ITC)	2	1416837743	COMPTAX	GST on purchases (Input Tax Credit)		HST Paid					5.0%	0.00	N			Receiver General									0	N	N	0	N	Y								0.00			0.00	0.00	0.00	
+INVITEM	HST (ITC) Adjustments	6	1416837743	COMPTAX	HST Adjustments on purchases (Input Tax Credit)		HST Paid					0.00	0.00	N			Receiver General									0	N	N	0	N	Y								0.00			0.00	0.00	0.00	
+INVITEM	HST (ITC) Zero Rated	5	1416837743	COMPTAX	HST on Zero Rated purchases (Input Tax Credit)		HST Paid					0.0%	0.00	N			Receiver General									0	N	N	0	N	Y								0.00			0.00	0.00	0.00	
+INVITEM	HST (ON)	14	1416837744	COMPTAX	HST (ON) on sales		HST Paid					13.0%	0.00	N			Receiver General									0	N	N	0	N	Y								0.00			0.00	0.00	0.00	
+INVITEM	HST (ON) (ITC)	15	1416837744	COMPTAX	HST (ON) on purchases (Input Tax Credit)		HST Paid					13.0%	0.00	N			Receiver General									0	N	N	0	N	Y								0.00			0.00	0.00	0.00	
+INVITEM	HST Adjustments	4	1416837743	COMPTAX	HST Adjustments on sales		HST Paid					0.00	0.00	N			Receiver General									0	N	N	0	N	Y								0.00			0.00	0.00	0.00	
+INVITEM	HST Instalments	7	1416837743	COMPTAX	HST Instalments and net tax paid		HST Paid					0.00	0.00	N			Receiver General									0	N	N	0	N	Y								0.00			0.00	0.00	0.00	
+INVITEM	HST Zero Rated	3	1416837743	COMPTAX	HST on Zero Rated sales		HST Paid					0.0%	0.00	N			Receiver General									0	N	N	0	N	Y								0.00			0.00	0.00	0.00	
+INVITEM	PST (ON)	8	1416837744	COMPTAX	PST (ON) on sales		PST Payable (ON)					8.0%	0.00	N			Ministry of Finance (ON)									0	N	N	0	N	Y								0.00			0.00	0.00	0.00	
+INVITEM	PST (ON) Adjustment	10	1416837744	COMPTAX	PST (ON) Adjustments on sales		PST Payable (ON)					0.00	0.00	N			Ministry of Finance (ON)									0	N	N	0	N	Y								0.00			0.00	0.00	0.00	
+INVITEM	PST (ON) Compensation	9	1416837744	COMPTAX	PST (ON) Compensation		PST Payable (ON)					0.00	0.00	N			Ministry of Finance (ON)									0	N	N	0	N	Y								0.00			0.00	0.00	0.00	
+INVITEM	PST (ON) on purchases	11	1416837744	COMPTAX	PST (ON) on purchases							8.0%	0.00	N			Ministry of Finance (ON)									0	N	N	0	N	Y								0.00			0.00	0.00	0.00	
+!INVITEM	NAME	REFNUM	TIMESTAMP	INVITEMTYPE	DESC	TOPRINT	EXTRA	QNTY	CUSTFLD1	CUSTFLD2	CUSTFLD3	CUSTFLD4	CUSTFLD5	HIDDEN	DELCOUNT	USEID
+!ENDGRP
+INVITEM	Standard ON Purchases	13	1416837744	STAX	GST and PST (ON) on purchases	N								N	0	N
+INVITEM	GST (ITC)	2	1416837743	COMPTAX		N								N	0	N
+INVITEM	PST (ON) on purchases	11	1416837744	COMPTAX		N		0						N	0	N
+ENDTAX
+INVITEM	Standard ON Sales	12	1416837744	STAX	GST and PST (ON) on sales	N								N	0	N
+INVITEM	GST	1	1416837743	COMPTAX		N								N	0	N
+INVITEM	PST (ON)	8	1416837744	COMPTAX		N		0						N	0	N
+ENDTAX
+!CLASS	NAME	REFNUM	TIMESTAMP	HIDDEN	DELCOUNT
+!CTYPE	NAME	REFNUM	TIMESTAMP	HIDDEN
+CTYPE	From advertisement	1	1416837745	N
+CTYPE	Referral	2	1416837745	N
+CTYPE	Retail	3	1416837745	N
+CTYPE	Wholesale	4	1416837745	N
+!CUSTNAMEDICT	INDEX	LABEL	CUSTOMER	VENDOR	EMPLOYEE
+!ENDCUSTNAMEDICT
+CUSTNAMEDICT	0		N	N	N
+CUSTNAMEDICT	1		N	N	N
+CUSTNAMEDICT	2		N	N	N
+CUSTNAMEDICT	3		N	N	N
+CUSTNAMEDICT	4		N	N	N
+CUSTNAMEDICT	5		N	N	N
+CUSTNAMEDICT	6		N	N	N
+CUSTNAMEDICT	7		N	N	N
+CUSTNAMEDICT	8		N	N	N
+CUSTNAMEDICT	9		N	N	N
+CUSTNAMEDICT	10		N	N	N
+CUSTNAMEDICT	11		N	N	N
+CUSTNAMEDICT	12		N	N	N
+CUSTNAMEDICT	13		N	N	N
+CUSTNAMEDICT	14		N	N	N
+CUSTNAMEDICT	15		N	N	N
+CUSTNAMEDICT	16		N	N	N
+CUSTNAMEDICT	17		N	N	N
+CUSTNAMEDICT	18		N	N	N
+CUSTNAMEDICT	19		N	N	N
+CUSTNAMEDICT	20		N	N	N
+CUSTNAMEDICT	21		N	N	N
+CUSTNAMEDICT	22		N	N	N
+CUSTNAMEDICT	23		N	N	N
+CUSTNAMEDICT	24		N	N	N
+CUSTNAMEDICT	25		N	N	N
+CUSTNAMEDICT	26		N	N	N
+CUSTNAMEDICT	27		N	N	N
+CUSTNAMEDICT	28		N	N	N
+CUSTNAMEDICT	29		N	N	N
+ENDCUSTNAMEDICT
+!JOBTYPE	NAME	REFNUM	TIMESTAMP	HIDDEN
+JOBTYPE	Commercial	1	1416837745	N
+JOBTYPE	Residential	2	1416837745	N
+!CUST	NAME	REFNUM	TIMESTAMP	BADDR1	BADDR2	BADDR3	BADDR4	BADDR5	SADDR1	SADDR2	SADDR3	SADDR4	SADDR5	PHONE1	PHONE2	FAXNUM	EMAIL	NOTE	CONT1	CONT2	CTYPE	TERMS	TAXABLE	SALESTAXCODE	LIMIT	RESALENUM	REP	TAXITEM	NOTEPAD	SALUTATION	COMPANYNAME	FIRSTNAME	MIDINIT	LASTNAME	CUSTFLD1	CUSTFLD2	CUSTFLD3	CUSTFLD4	CUSTFLD5	CUSTFLD6	CUSTFLD7	CUSTFLD8	CUSTFLD9	CUSTFLD10	CUSTFLD11	CUSTFLD12	CUSTFLD13	CUSTFLD14	CUSTFLD15	JOBDESC	JOBTYPE	JOBSTATUS	JOBSTART	JOBPROJEND	JOBEND	HIDDEN	DELCOUNT	PRICELEVEL
+CUST	E. Hinton	78	1416858980																				N																													0				N	0	
+CUST	Rent	104	1455125827	Rent																			N																													0				N	0	
+CUST	Unknown	18	1416841435																				N																													0				N	0	
+!VTYPE	NAME	REFNUM	TIMESTAMP	HIDDEN
+VTYPE	Consultant	1	1416837745	N
+VTYPE	Service Providers	4	1416837745	N
+VTYPE	Suppliers	5	1416837745	N
+VTYPE	Supplies	3	1416837745	N
+VTYPE	Tax agency	2	1416837745	N
+!VEND	NAME	REFNUM	TIMESTAMP	PRINTAS	ADDR1	ADDR2	ADDR3	ADDR4	ADDR5	VTYPE	CONT1	CONT2	PHONE1	PHONE2	FAXNUM	EMAIL	NOTE	TAXID	LIMIT	TERMS	NOTEPAD	SALUTATION	COMPANYNAME	FIRSTNAME	MIDINIT	LASTNAME	CUSTFLD1	CUSTFLD2	CUSTFLD3	CUSTFLD4	CUSTFLD5	CUSTFLD6	CUSTFLD7	CUSTFLD8	CUSTFLD9	CUSTFLD10	CUSTFLD11	CUSTFLD12	CUSTFLD13	CUSTFLD14	CUSTFLD15	T4A	HIDDEN	DELCOUNT
+VEND	1409438 Ontario Inc	115	1455141435		1409438 Ontario Inc																																					N	N	0
+VEND	1737126 Ont Inc Water	34	1416844438																																							N	N	0
+VEND	407 ETR	119	1481732060	407 ETR	407 ETR																		407 ETR																			N	N	0
+VEND	A K Enterprises Roofing	74	1416857802		A K Enterprises Roofing																																					N	N	0
+VEND	Able Pest Control	140	1574194667		Able Pest Control																																					N	N	0
+VEND	Aecom	129	1481754144		Aecom																																					N	N	0
+VEND	Aecon	84	1416860171		Aecon																																					N	N	0
+VEND	Ain Whitehead LLP	118	1455201460		Ain Whitehead LLP																																					N	N	0
+VEND	Alectra Utilities	135	1513179523		Alectra Utilities																																					N	N	0
+VEND	American Express	16	1416841311																																							N	N	0
+VEND	Andrew Thompson & Assoc	128	1481752095		Andrew Thompson & Assoc																																					N	N	0
+VEND	Aviva Ins	80	1416859271		Aviva Ins																																					N	N	0
+VEND	B D S Property Services	40	1416846727																																							N	N	0
+VEND	B Jankowski	51	1416848911		B Jankowski																																					N	N	0
+VEND	Baltic Tile	20	1416841956																																							N	N	0
+VEND	Bardon	90	1416862461		Bardon																																					N	N	0
+VEND	Barrie Regional Glass	55	1416849502		Barrie Regional Glass																																					N	N	0
+VEND	Barrie Trim	105	1455128075		Barrie Trim																																					N	N	0
+VEND	Belkis Alvarado	157	1734111832																																							N	N	0
+VEND	Bell	113	1455139287		Bell																																					N	N	0
+VEND	Bernie Jankowski	126	1481749608	Bernie Jankowski	Bernie Jankowski																		Bernie Jankowski																			N	N	0
+VEND	BFI	72	1416856142		BFI																																					N	N	0
+VEND	Bolora Pro Clean Inc.	142	1574198505		Bolora Pro Clean Inc.																																					N	N	0
+VEND	BTM	33	1416844093																																							N	N	0
+VEND	C O V Paving	52	1416849233		C O V Paving																																					N	N	0
+VEND	C V Concrete	87	1416862108		C V Concrete																																					N	N	0
+VEND	Canadian Tire Bank	85	1416860924		Canadian Tire Bank																																					N	N	0
+VEND	Cardinal Irrigation	93	1416863295		Cardinal Irrigation																																					N	N	0
+VEND	Carr Landscape Ltd	149	1671560372		Carr Landscape Ltd																																					N	N	0
+VEND	Catherine H. Kirk Architect	100	1416927614		Catherine H. Kirk Architect																																					N	N	0
+VEND	Certas Home & Auto Insurance	130	1513091465		Certas Home & Auto Insurance																																					N	N	0
+VEND	Certas Home and Auto Insurance	151	1710963527		Certas Home and Auto Insurance																																					N	N	0
+VEND	CIBC	8	1416840592																																							N	N	0
+VEND	Concrete Floor Tek	44	1416847415		Concrete Floor Tek																																					N	N	0
+VEND	Costco	79	1416859092		Costco																																					N	N	0
+VEND	CTBC	153	1710967323		CTBC																																					N	N	0
+VEND	Desjardines Insurance	145	1637348239																																							N	N	0
+VEND	Diane Adamek	96	1416865973		Diane Adamek																																					N	N	0
+VEND	Dianmac Siding	19	1416841906																																							N	N	0
+VEND	Don or Kathlene Jamieson	150	1671560423		Don or Kathlene Jamieson																																					N	N	0
+VEND	Door Works	49	1416848794		Door Works																																					N	N	0
+VEND	Dr Akber Shah	99	1416927488		Dr Akber Shah																																					N	N	0
+VEND	Duncor Enterprises	82	1416859545		Duncor Enterprises																																					N	N	0
+VEND	Elevator 1	56	1416849541		Elevator 1																																					N	N	0
+VEND	Enbridge	30	1416843879																																							N	N	0
+VEND	Enercare	159	1734115177																																							N	N	0
+VEND	Eric Borden	5	1416840336																																							N	N	0
+VEND	Everett Driveway Sealing	91	1416862523		Everett Driveway Sealing																																					N	N	0
+VEND	Evergreen Sodding	89	1416862305		Evergreen Sodding																																					N	N	0
+VEND	Family of Faith	123	1481734375		Family of Faith																																					N	N	0
+VEND	Ford Credit	101	1416927748		Ford Credit																																					N	N	0
+VEND	Garden City Inc	81	1416859431		Garden City Inc																																					N	N	0
+VEND	Geospec	65	1416851598		Geospec																																					N	N	0
+VEND	Gilles Lumber	31	1416843987																																							N	N	0
+VEND	Glass Doctor	98	1416927257		Glass Doctor																																					N	N	0
+VEND	Glen Lawrence Excavation	83	1416860102		Glen Lawrence Excavation																																					N	N	0
+VEND	Global Alliance	71	1416856086		Global Alliance																																					N	N	0
+VEND	Gosse and Gilewicz	38	1416846313																																							N	N	0
+VEND	GP Masonry	75	1416857924		GP Masonry																																					N	N	0
+VEND	Guelph Hydro	143	1637344112																																							N	N	0
+VEND	Holten Impex Int'l	15	1416841249																																							N	N	0
+VEND	Holy Spirit Parish	109	1455131102		Holy Spirit Parish																																					N	N	0
+VEND	Home Hardware	122	1481733914		Home Hardware																																					N	N	0
+VEND	Hydro One	131	1513096581		Hydro One																																					N	N	0
+VEND	Ian S. Malcolm	73	1416856594		Jan S. Malcolm																																					N	N	0
+VEND	Intact Insurance	125	1481749089		Intact Insurance																																					N	N	0
+VEND	Irvine Carpet One	46	1416848438		Irvine Carpet One																																					N	N	0
+VEND	ITAL Paving	54	1416849397		ITAL Paving																																					N	N	0
+VEND	J C Renovations	14	1416841081																																							N	N	0
+VEND	J R S Portable Toilet	22	1416842069																																							N	N	0
+VEND	JJ Homes Products	68	1416854849		JJ Homes Products																																					N	N	0
+VEND	K A M Contracting	95	1416865834		K A M Contracting																																					N	N	0
+VEND	K B Electrical	21	1416842020																																							N	N	0
+VEND	K Vincent	156	1734106557																																							N	N	0
+VEND	K W E Canada	116	1455141952		K W E Canada																																					N	N	0
+VEND	Knights of Columbus	103	1417445395		Knights of Columbus																																					N	N	0
+VEND	Kristian Adamek	146	1637348448																																							N	N	0
+VEND	Lafarge	97	1416866137		Lafarge																																					N	N	0
+VEND	Lardner & Company	88	1416862185		Lardner & Company																																					N	N	0
+VEND	Levitt Interior Systems	25	1416842683																																							N	N	0
+VEND	Lowe's	70	1416855991		Lowe's																																					N	N	0
+VEND	M O T Property Maintenance	50	1416848860		M O T Property Maintenance																																					N	N	0
+VEND	M&N Insulation	27	1416842892																																							N	N	0
+VEND	M. Wielicki	4	1416839430																																							N	N	0
+VEND	MasterCard	9	1416840677																																							N	N	0
+VEND	Midhurst Roofing	64	1416850640		Midhurst Roofing																																					N	N	0
+VEND	Mike Dwyer	102	1417445281		Mike Dwyer																																					N	N	0
+VEND	Ministère du Revenu	2	1416837729																																							N	N	0
+VEND	Ministry of Finance (ON)	3	1416837744																																							N	N	0
+VEND	Muskoka Decks Railings	10	1416840773																																							N	N	0
+VEND	National Home Services	108	1455130776		National Home Services																																					N	N	0
+VEND	Neil Borden	6	1416840388																																							N	N	0
+VEND	Neil Parks	134	1513114556		Neil Pauls																																					N	N	0
+VEND	Nelsco Mailboxes Inc.	24	1416842620																																							N	N	0
+VEND	Netherton Lawn Sprinklers	120	1481732373	Netherton Lawn Sprinklers	Netherton Lawn Sprinklers																		Netherton Lawn Sprinklers																			N	N	0
+VEND	Normac Kitchens	11	1416840820																																							N	N	0
+VEND	Northern Plumbing	57	1416849576		Northern Plumbing																																					N	N	0
+VEND	NVS	152	1710963656		NVS																																					N	N	0
+VEND	OFS	60	1416849820		OFS																																					N	N	0
+VEND	Ontario Court of Justice	66	1416854497		Ontario Court of Justice																																					N	N	0
+VEND	Ontario Steel	136	1514484289		Ontario Steel																																					N	N	0
+VEND	Paradise Landscaping salesParadise Landsc	155	1734106169																																							N	N	0
+VEND	Pat Mansen	148	1671560175		Pat Mansen																																					N	N	0
+VEND	Patene	37	1416846224																																							N	N	0
+VEND	Paul J Daffern Law Firm	67	1416854670		Paul J Daffern Law Firm																																					N	N	0
+VEND	Pauline and John Padley	147	1671555789		Pauline and John Padley																																					N	N	0
+VEND	Pollard	35	1416844500																																							N	N	0
+VEND	Power Stream	29	1416843824																																							N	N	0
+VEND	Power Time Property Solutions	137	1543510091		Power Time Property Solutions																																					N	N	0
+VEND	Quality Pro Inc.	13	1416841025																																							N	N	0
+VEND	RBC	43	1416847327																																							N	N	0
+VEND	Receiver General	1	1416837728																																							N	N	0
+VEND	Reliance Home Comfort	114	1455141339		Reliance Home Comfort																																					N	N	0
+VEND	Rick Mercer	7	1416840459																																							N	N	0
+VEND	Rikota Mechanical	12	1416840970																																							N	N	0
+VEND	Rogers	45	1416848107		Rogers																																					N	N	0
+VEND	Rona	17	1416841357																																							N	N	0
+VEND	Royal Over Head Doors	53	1416849312		Royal Over Head Doors																																					N	N	0
+VEND	Rudy Mak Surveying	127	1481751996		Rudy Mak Surveying																																					N	N	0
+VEND	Rumball Excavation	58	1416849618		Rumball Excavation																																					N	N	0
+VEND	Sarjeant	32	1416844038																																							N	N	0
+VEND	Simcoe Block	61	1416849898		Simcoe Block																																					N	N	0
+VEND	Simcoe Carpet Cleaners	139	1574194604		Simcoe Carpet Cleaners																																					N	N	0
+VEND	Simcoe Door Train	160	1734115267																																							N	N	0
+VEND	State Farm	28	1416843785																																							N	N	0
+VEND	Steeple Jack	47	1416848566		Steeple Jack																																					N	N	0
+VEND	Surelock	63	1416850068		Surelock																																					N	N	0
+VEND	Sute Forum	76	1416858441		Sute Forum																																					N	N	0
+VEND	Tarion	124	1481734631		Tarion																																					N	N	0
+VEND	Tating Painting	26	1416842726																																							N	N	0
+VEND	TD Canada Trust	77	1416858508		TD Canada Trust																																					N	N	0
+VEND	The City of Barrie	48	1416848654		The City of Barrie																																					N	N	0
+VEND	Think Security	158	1734114425																																							N	N	0
+VEND	Thornton Drywall B. Ackerley	23	1416842568																																							N	N	0
+VEND	Tilemaster	39	1416846610																																							N	N	0
+VEND	Tom Hannah	138	1574192303		Tom Hannah																																					N	N	0
+VEND	TOwn of Wasaga Beach	144	1637347324																																							N	N	0
+VEND	TSSA	59	1416849658		TSSA																																					N	N	0
+VEND	Turf master	154	1710967848		Turf master																																					N	N	0
+VEND	Turfmaster	141	1574197609		Turfmaster																																					N	N	0
+VEND	U F C Contracting	86	1416861932		U F C Contracting																																					N	N	0
+VEND	United Lumber	62	1416849991		United Lumber																																					N	N	0
+VEND	Verkuyl Contracting	36	1416846161																																							N	N	0
+VEND	Waste Disp Msp	42	1416846945		Waste Disp Msp																																					N	N	0
+VEND	Wawanesa Insurance Bus	132	1513107897		Wawanesa Insurance Bus																																					N	N	0
+VEND	Waynes Welding	41	1416846866		Waynes Welding																																					N	N	0
+VEND	WSIB	69	1416855917		WSIB																																					N	N	0
+VEND	Wyevale Concrete	94	1416865792		Wyevale Concrete																																					N	N	0
+VEND	Y & B Property Services	92	1416863073		Y & B Property Services																																					N	N	0
+VEND	Y Stewart	117	1455164204		Y Stewart																																					N	N	0
+!EMP	NAME	REFNUM	TIMESTAMP	INIT	ADDR1	ADDR2	ADDR3	ADDR4	ADDR5	CITY	PROVINCE	COUNTRY	POSTALCODE	SIN	EMPNO	PHONE1	PHONE2	EMAIL	NOTE	NOTEPAD	FIRSTNAME	MIDINIT	LASTNAME	SALUTATION	CUSTFLD1	CUSTFLD2	CUSTFLD3	CUSTFLD4	CUSTFLD5	CUSTFLD6	CUSTFLD7	CUSTFLD8	CUSTFLD9	CUSTFLD10	CUSTFLD11	CUSTFLD12	CUSTFLD13	CUSTFLD14	CUSTFLD15	HIDDEN	DELCOUNT
+!QBP EMPLOYEE	NAME	REFNUM	TIMESTAMP	PAYPERIOD	CLAS	PROVINCE	NUMCUSTOM	NUMHOURLY	SICKACCRL	SICKRATE	SICKACCRD	SICKUSED	VACACCRL	VACRATE	VACACCRD	DOB	HIREDATE	RELEASEDATE	TD1CLAIM	QUEALLOW	FEDEXTRA	EIFACTOR	FEDTAX	CPP	QPP	EI	QUETAX	TIMECARD	CARRYSICK	CARRYVAC	SICKPERPAY	VACPERPAY	DECEASED	PPIP	QUEEXTRA	ROECODE	GENDER	OCCUPATION	QHSF	CNT
+!CUSTOMPI	PAYITEM	AMOUNT	LIMIT
+!HOURLYPI	PAYITEM	AMOUNT	LIMIT
+!ENDQBPEMP
+!OTHERNAME	NAME	REFNUM	TIMESTAMP	BADDR1	BADDR2	BADDR3	BADDR4	BADDR5	PHONE1	PHONE2	FAXNUM	EMAIL	NOTE	CONT1	CONT2	NOTEPAD	SALUTATION	COMPANYNAME	FIRSTNAME	MIDINIT	LASTNAME	HIDDEN	DELCOUNT
+OTHERNAME	A.D.A. Homes	110	1455131860	A.D.A. Homes																		N	0
+OTHERNAME	Andrew Adamek	111	1455131951	Andrew Adamek																		N	0
+OTHERNAME	Canada Revenue Agency	112	1455134247	Canada Revenue Agency																		N	0
+OTHERNAME	Capital One	106	1455130219	Capital One																		N	0
+OTHERNAME	Misc	121	1481732805	Misc																		N	0
+OTHERNAME	Returned Cheque	107	1455130492	Returned Cheque																		N	0
+!SHIPMETH	NAME	REFNUM	TIMESTAMP	HIDDEN
+SHIPMETH	Canada Post	1	1416837745	N
+SHIPMETH	DHL	2	1416837745	N
+SHIPMETH	Federal Express	3	1416837745	N
+SHIPMETH	Purolator	4	1416837745	N
+SHIPMETH	UPS	5	1416837745	N
+!PAYMETH	NAME	REFNUM	TIMESTAMP	HIDDEN
+PAYMETH	Cash	1	1416837721	N
+PAYMETH	Cheque	2	1416837721	N
+PAYMETH	American Express	3	1416837744	N
+PAYMETH	MasterCard	4	1416837744	N
+PAYMETH	Visa	5	1416837744	N
+PAYMETH	Direct Payment	6	1416837744	N
+PAYMETH	Interac Debit	7	1416837744	N
+!INVMEMO	NAME	REFNUM	TIMESTAMP	HIDDEN
+INVMEMO	All work is complete!	3	1416837744	N
+INVMEMO	It's been a pleasure working with you!	4	1416837744	N
+INVMEMO	Please remit to above address.	1	1416837744	N
+INVMEMO	Thank you for your business.	2	1416837744	N
+INVMEMO	We appreciate your prompt payment.	5	1416837744	N
+!TERMS	NAME	REFNUM	TIMESTAMP	DISCPER	STDDUEDAYS	STDDISCDAYS	DAYOFMONTHDUE	DISCDAYOFMONTH	DATEMINDAYS	TERMSTYPE	HIDDEN
+TERMS	1% 10 Net 30	1	1416837745	1.0%	30	10	1	1	0	0	N
+TERMS	2% 10 Net 30	2	1416837745	2.0%	30	10	1	1	0	0	N
+TERMS	Consignment	3	1416837745	0.0%	90	0	31	10	5	0	N
+TERMS	Due on receipt	4	1416837745	0.0%	0	0	1	1	0	0	N
+TERMS	Net 15	5	1416837745	0.0%	15	0	1	1	0	0	N
+TERMS	Net 30	6	1416837745	0.0%	30	0	1	1	0	0	N
+TERMS	Net 60	7	1416837745	0.0%	60	0	1	1	0	0	N
+!BUD	ACCNT	PERIOD	AMOUNT	AMOUNT	AMOUNT	AMOUNT	AMOUNT	AMOUNT	AMOUNT	AMOUNT	AMOUNT	AMOUNT	AMOUNT	AMOUNT	STARTDATE	CLASS	CUSTOMER
+!SALESREP	INITIALS	ASSOCIATEDNAME	NAMETYPE	REFNUM	TIMESTAMP	HIDDEN	DELCOUNT
+!PRICELEVEL	NAME	REFNUM	TIMESTAMP	HIDDEN	VALUE
+!SALESTAXCODE	CODE	REFNUM	TIMESTAMP	HIDDEN	DESC	TAXABLE
+SALESTAXCODE	G	1	1416837743	N	GST Only	Y
+SALESTAXCODE	H	6	1416837744	N	HST (ON) Only	Y
+SALESTAXCODE	P	5	1416837744	N	PST Only	Y
+SALESTAXCODE	S	4	1416837744	N	Standard Taxes (GST/PST)	Y
+SALESTAXCODE	Z	2	1416837743	N	GST/HST Zero Rated	Y
+SALESTAXCODE	E	3	1416837743	N	Tax Exempt	N
