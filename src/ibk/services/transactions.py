@@ -188,12 +188,12 @@ class Lists:
         name, rate = candidates[0]
         return name, format(rate.normalize(), "f")
 
-    def tax_code_components(self, code: str) -> list[tuple[str, str]] | None:
-        """Purchase components (name, rate percent) a tax code stands for, or None if unresolvable.
+    def _code_prefixes(self, code: str) -> list[str] | None:
+        """Tax prefixes a code stands for ([] for none, "ZERO" for zero rated), or None if its meaning is unknown.
 
         Meanings follow the SALESTAXCODE descriptions QuickBooks imports, with the
-        code letter as fallback: G = GST only, P = PST only, S = Standard (GST+PST),
-        Z = Zero Rated (zero components), E / "." = no tax.
+        code letter as fallback: G = GST only, P = PST only, H = HST only,
+        S = Standard (GST+PST), Z = Zero Rated, E / "." = no tax.
         """
 
         entry = self.entry("tax_code", code)
@@ -203,20 +203,29 @@ class Lists:
         if code == "." or code == "E" or "exempt" in description or "not used" in description:
             return []
         if code == "Z" or "zero" in description:
-            zero = [
+            return ["ZERO"]
+        if "gst only" in description or code == "G":
+            return ["GST"]
+        if "pst only" in description or code == "P":
+            return ["PST"]
+        if "hst" in description or code == "H":
+            return ["HST"]
+        if "standard" in description or code == "S":
+            return ["GST", "PST"]
+        return None
+
+    def tax_code_components(self, code: str) -> list[tuple[str, str]] | None:
+        """Purchase components (name, rate percent) a tax code stands for, or None if unresolvable."""
+
+        prefixes = self._code_prefixes(code)
+        if prefixes is None:
+            return None
+        if prefixes == ["ZERO"]:
+            return [
                 comp
-                for prefix in ("GST", "PST")
+                for prefix in ("GST", "HST", "PST")
                 if (comp := self._purchase_component(prefix, nonzero=False)) is not None
             ]
-            return zero
-        if "gst only" in description or code == "G":
-            prefixes = ["GST"]
-        elif "pst only" in description or code == "P":
-            prefixes = ["PST"]
-        elif "standard" in description or code == "S":
-            prefixes = ["GST", "PST"]
-        else:
-            return None
         components = []
         for prefix in prefixes:
             component = self._purchase_component(prefix, nonzero=True)
@@ -224,6 +233,18 @@ class Lists:
                 return None
             components.append(component)
         return components
+
+    def tax_code_problem(self, code: str) -> str:
+        """Why a tax code has no purchase rate, naming the purchase item that is missing."""
+
+        prefixes = self._code_prefixes(code)
+        if prefixes is None:
+            return f"Tax code “{code}” has no known purchase tax rate (its meaning is not recognised)."
+        if prefixes == ["ZERO"]:
+            return f"Tax code “{code}” has no known purchase tax rate (no active GST, HST or PST On Purchase item at 0%)."
+        missing = [p for p in prefixes if self._purchase_component(p, nonzero=True) is None]
+        items = " and ".join(f"{p} On Purchase item above 0%" for p in missing)
+        return f"Tax code “{code}” has no known purchase tax rate (no active {items} in the tax rate list)."
 
     def tax_code_percent(self, code: str) -> str | None:
         """Combined purchase tax percent for a code ("13" for S/GST+PST), or None if unresolvable."""
@@ -410,7 +431,7 @@ def row_problems(
             elif for_export and not entry.imported:
                 problems.append(f"Tax code “{row['tax_code']}” must be imported from QuickBooks before export.")
             elif for_export and lists.tax_code_percent(row["tax_code"]) is None:
-                problems.append(f"Tax code “{row['tax_code']}” has no known purchase tax rate.")
+                problems.append(lists.tax_code_problem(row["tax_code"]))
     elif txn_type == "customer_payment":
         must_use("customer", row["customer"], "Customer")
     elif txn_type == "transfer":

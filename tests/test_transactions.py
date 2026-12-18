@@ -176,6 +176,33 @@ def test_tax_code_must_be_imported_and_resolvable_for_export():
     assert row_problems(expense_row(tax_code="Q"), "credit", "Visa", lists, for_export=False) == []
 
 
+def test_hst_code_uses_hst_purchase_rate_for_subtotal():
+    lists = lists_for(
+        ("vendor", "Rick's", True, True, {}),
+        ("expense_account", "Supplies:Office", True, True, {}),
+        ("payment_method", "Visa", True, True, {}),
+        ("tax_rate", "HST On Purchase 13.0%", True, True, {"rate": "13.0", "side": "Purchase", "account": "GST/HST Payable"}),
+        ("tax_code", "H", True, True, {"description": "HST Only", "taxable": "Y"}),
+    )
+    assert lists.tax_code_percent("H") == "13"
+    assert lists.tax_code_net_cents("H", 11300) == 10000
+    assert row_problems(expense_row(tax_code="H"), "credit", "Visa", lists, for_export=True) == []
+
+
+def test_missing_purchase_item_is_named_in_problem():
+    lists = lists_for(
+        ("vendor", "Rick's", True, True, {}),
+        ("expense_account", "Supplies:Office", True, True, {}),
+        ("payment_method", "Visa", True, True, {}),
+        ("tax_rate", "GST On Purchase 5.0%", False, True, {"rate": "5.0", "side": "Purchase", "account": "GST/HST Payable"}),
+        ("tax_code", "G", True, True, {"description": "GST Only", "taxable": "Y"}),
+    )
+    problems = row_problems(expense_row(tax_code="G"), "credit", "Visa", lists, for_export=True)
+    assert problems == [
+        "Tax code “G” has no known purchase tax rate (no active GST On Purchase item above 0% in the tax rate list)."
+    ]
+
+
 @pytest.mark.parametrize(
     "row, account, message",
     [
