@@ -15,6 +15,22 @@ def test_main_page_empty_state(ibk_client):
     assert response.status_code == 200
     assert "No clients yet" in response.text
     assert "Show Archived (0)" in response.text
+    assert 'href="/quickbooks-prep.IIF"' in response.text
+    assert "Download QuickBooks Prep IIF" in response.text
+
+
+def test_quickbooks_prep_iif_download(ibk_client):
+    response = ibk_client.get("/quickbooks-prep.IIF")
+    assert response.status_code == 200
+    assert response.headers["content-disposition"] == 'attachment; filename="QuickBooks-Prep.IIF"'
+    assert response.content == (
+        b"!ACCNT\tNAME\tACCNTTYPE\tOBAMOUNT\r\n"
+        b"ACCNT\tTransfer Out\tBANK\t0.00\r\n"
+        b"!VEND\tNAME\r\n"
+        b"VEND\t00-Vendor\r\n"
+        b"!CUST\tNAME\r\n"
+        b"CUST\t00-Customer\r\n"
+    )
 
 
 def test_add_client_returns_refreshed_table_and_closes_dialog(ibk_client):

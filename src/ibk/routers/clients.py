@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
@@ -13,6 +14,7 @@ from ibk.services.clients import Client, ClientError, ClientNotFound
 from ibk.templating import templates
 
 router = APIRouter()
+PREP_FILE = Path(__file__).resolve().parents[3] / "QuickBooks-Prep.IIF"
 
 
 def _table_context(conn: sqlite3.Connection, show_archived: bool) -> dict[str, Any]:
@@ -44,6 +46,17 @@ def _form_error(request: Request, context: dict[str, Any], message: str) -> HTML
 def clients_page(request: Request, show_archived: bool = False, conn: sqlite3.Connection = Depends(get_db)):
     return templates.TemplateResponse(
         request, "clients_list.html", _table_context(conn, show_archived)
+    )
+
+
+@router.get("/quickbooks-prep.IIF")
+def quickbooks_prep_iif():
+    if not PREP_FILE.is_file():
+        raise HTTPException(status_code=404, detail="QuickBooks prep file not found.")
+    return Response(
+        content=PREP_FILE.read_bytes(),
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": 'attachment; filename="QuickBooks-Prep.IIF"'},
     )
 
 
