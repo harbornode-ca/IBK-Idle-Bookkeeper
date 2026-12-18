@@ -41,10 +41,11 @@ def test_itc_items_are_purchase_rates():
         b"!INVITEM\tNAME\tINVITEMTYPE\tPRICE\tACCNT\tTAXVEND\n"
         b"INVITEM\tHST (ON) (ITC)\tCOMPTAX\t13.0%\tGST/HST Payable\tMinister of Finance\n"
         b"INVITEM\tHST (ON)\tCOMPTAX\t13.0%\tGST/HST Payable\tMinister of Finance\n"
+        b"INVITEM\tHST (ON)*\tCOMPTAX\t13.0%\tGST/HST Payable\tMinister of Finance\n"
         b"INVITEM\tGST (ITC) Adjustments\tCOMPTAX\t0.00\tGST/HST Payable\tReceiver General\n"
     )
     rates = {(i.name, i.detail["side"]) for i in qb_lists.extract_items(parse(text)) if i.kind == "tax_rate"}
-    assert rates == {("HST (ON) (ITC)", "Purchase")}
+    assert rates == {("HST (ON) (ITC)", "Purchase"), ("HST (ON)*", "Purchase")}
 
 
 def test_fixture_pst_on_purchase_has_no_account():

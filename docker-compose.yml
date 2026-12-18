@@ -1,6 +1,6 @@
 services:
   ibk:
-    image: ghcr.io/harbornode-ca/ibk-idle-bookkeeper:0.1.2
+    image: ghcr.io/harbornode-ca/ibk-idle-bookkeeper:0.1.3
     container_name: ibk
     restart: unless-stopped
     command: ["--config", "/config/config.toml"]
