@@ -6,7 +6,7 @@ IBK helps a bookkeeper turn bank and credit card statements into QuickBooks Desk
 
 ## Status
 
-Version 0.2.0 covers the full workflow with the refreshed interface:
+Version 0.2.1 covers the full workflow with the refreshed interface:
 
 1. Create a client and import the QuickBooks lists (IIF). Review the differences before applying.
 2. Adjust the lists in QuickBooks Settings and set the statement settings (IIF date format, keywords).
