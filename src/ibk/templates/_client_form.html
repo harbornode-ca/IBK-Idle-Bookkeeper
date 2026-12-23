@@ -13,7 +13,7 @@
     Workspace
     <select name="workspace_id" required>
       {% for workspace in workspaces %}
-      <option value="{{ workspace.id }}">{{ workspace.name }}</option>
+      <option value="{{ workspace.id }}"{% if active_workspace_id == workspace.id %} selected{% endif %}>{{ workspace.name }}</option>
       {% endfor %}
     </select>
   </label>

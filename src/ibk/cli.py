@@ -60,7 +60,9 @@ def main(argv: list[str] | None = None) -> int:
                 account = auth_service.find_user_by_email(conn, args.email)
                 if account is None:
                     raise AuthError("Account not found.")
-                password = getpass.getpass("New password (at least 12 characters): ")
+                password = getpass.getpass(
+                    "New password (at least 8 characters, with uppercase, lowercase, and a special character): "
+                )
                 confirmation = getpass.getpass("Confirm password: ")
                 if password != confirmation:
                     raise AuthError("Passwords do not match.")

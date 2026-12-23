@@ -105,7 +105,7 @@ def test_cli_resets_password_and_clears_forced_change(write_config, tmp_path, mo
     assert main(["--config", str(config_path), "--admin-email", "admin@example.com"]) == 0
     capsys.readouterr()
 
-    prompts = iter(["reset-admin-password-123", "reset-admin-password-123"])
+    prompts = iter(["Reset-admin-password-123!", "Reset-admin-password-123!"])
     monkeypatch.setattr("getpass.getpass", lambda _prompt: next(prompts))
     assert main(["--config", str(config_path), "reset-password", "admin@example.com"]) == 0
     assert "Updated password" in capsys.readouterr().out
@@ -113,7 +113,7 @@ def test_cli_resets_password_and_clears_forced_change(write_config, tmp_path, mo
     config = load_config(config_path)
     conn = connect(config.database_path)
     try:
-        user = authenticate(conn, "admin@example.com", "reset-admin-password-123")
+        user = authenticate(conn, "admin@example.com", "Reset-admin-password-123!")
         assert user is not None
         assert not user.must_change_password
     finally:

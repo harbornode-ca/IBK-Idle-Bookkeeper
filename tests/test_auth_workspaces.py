@@ -13,9 +13,9 @@ from ibk.services.clients import create_client
 
 
 ADMIN_EMAIL = "platform@example.com"
-ADMIN_PASSWORD = "platform-password-123"
+ADMIN_PASSWORD = "Platform-password-123!"
 USER_EMAIL = "member@example.com"
-USER_PASSWORD = "workspace-password-123"
+USER_PASSWORD = "Workspace-password-123!"
 
 
 def sign_in(client: TestClient, email: str, password: str) -> None:
@@ -37,16 +37,19 @@ def sign_in(client: TestClient, email: str, password: str) -> None:
 
 def seed_accounts(config, *, second_workspace=True):
     conn = connect(config.database_path)
+    organization_id = auth_service.create_organization(conn, "Shared Organization")
     admin = auth_service.create_user(
         conn, ADMIN_EMAIL, ADMIN_PASSWORD, is_platform_admin=True
     )
-    member = auth_service.create_user(conn, USER_EMAIL, USER_PASSWORD)
-    workspace_id = auth_service.create_workspace(conn, "Shared Books")
+    member = auth_service.create_user(
+        conn, USER_EMAIL, USER_PASSWORD, organization_id=organization_id
+    )
+    workspace_id = auth_service.create_workspace(conn, "Shared Books", organization_id)
     auth_service.add_member(conn, workspace_id, member.id)
     client = create_client(conn, "Visible Client", workspace_id)
     hidden_workspace_id = None
     if second_workspace:
-        hidden_workspace_id = auth_service.create_workspace(conn, "Private Books")
+        hidden_workspace_id = auth_service.create_workspace(conn, "Private Books", organization_id)
         create_client(conn, "Hidden Client", hidden_workspace_id)
     return conn, admin, member, workspace_id, client, hidden_workspace_id
 
@@ -146,8 +149,8 @@ def test_admin_must_change_temporary_password_before_using_the_app(write_config,
     path = write_config(f'[general]\ndatabase-dir = "{tmp_path / "data"}"\n')
     config = load_config(path)
     app = create_app(config)
-    temporary = "temporary-password-123"
-    new_password = "permanent-password-123"
+    temporary = "Temporary-password-123!"
+    new_password = "Permanent-password-123!"
     with TestClient(app) as client:
         conn = connect(config.database_path)
         try:

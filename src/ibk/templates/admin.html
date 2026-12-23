@@ -5,13 +5,39 @@
   <h1>Account administration</h1>
   <span class="badge badge-new">Platform admin</span>
 </div>
-<p class="muted">Manage accounts, workspaces, and assignments. This account cannot access workspace bookkeeping data.</p>
+<p class="muted">Manage organizations, workspaces, and accounts. This account cannot access workspace bookkeeping data.</p>
 {% if error %}<section class="panel error-panel"><p class="error" role="alert">{{ error }}</p></section>{% endif %}
+
+<section class="panel">
+  <h2>Create organization</h2>
+  <form method="post" action="/admin/organizations" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
+    <label class="field">Organization name
+      <input type="text" name="name" maxlength="120" required>
+    </label>
+    <button type="submit" class="primary">Create organization</button>
+  </form>
+  {% if organizations %}
+  <ul class="admin-members">
+    {% for organization in organizations %}<li><span>{{ organization.name }}</span></li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted small">No organizations yet.</p>
+  {% endif %}
+</section>
 
 <section class="panel">
   <h2>Create workspace</h2>
   <form method="post" action="/admin/workspaces" class="inline-form">
     <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
+    <label class="field">Organization
+      <select name="organization_id" required>
+        <option value="">Choose an organization…</option>
+        {% for organization in organizations %}
+        <option value="{{ organization.id }}">{{ organization.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
     <label class="field">Workspace name
       <input type="text" name="name" maxlength="120" required>
     </label>
@@ -21,14 +47,28 @@
 
 <section class="panel">
   <h2>Create account</h2>
-  <p class="muted small">New accounts have no workspace access until assigned below. Use a temporary password and ask the user to change it after signing in.</p>
+  <p class="muted small">New accounts have no workspace access until assigned below. Passwords need at least 8 characters, with uppercase, lowercase, and a special character.</p>
   <form method="post" action="/admin/users" class="inline-form">
     <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
+    <label class="field">Organization
+      <select name="organization_id" required>
+        <option value="">Choose an organization…</option>
+        {% for organization in organizations %}
+        <option value="{{ organization.id }}">{{ organization.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
     <label class="field">Email
       <input type="email" name="email" maxlength="254" required>
     </label>
-    <label class="field">Temporary password (at least 12 characters)
-      <input type="password" name="password" minlength="12" required>
+    <label class="field">Temporary password
+      <input type="password" name="password" minlength="8" required>
+    </label>
+    <label class="field">Role
+      <select name="is_org_admin">
+        <option value="false">Workspace user</option>
+        <option value="true">Organization admin</option>
+      </select>
     </label>
     <button type="submit" class="primary">Create account</button>
   </form>
@@ -41,14 +81,14 @@
     <article class="admin-workspace">
       <div class="page-header">
         <h3>{{ workspace.name }}</h3>
-        <span class="muted small">{{ workspace.members|length }} assigned</span>
+        <span class="muted small">{{ workspace.organization_name }} · {{ workspace.members|length }} assigned</span>
       </div>
       <form method="post" action="/admin/workspaces/{{ workspace.id }}/members" class="inline-form">
         <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
         <label class="field">Assign account
           <select name="user_id" required>
             <option value="">Choose an account…</option>
-            {% for user in users if not user.is_platform_admin and user.active %}
+            {% for user in users if not user.is_platform_admin and user.active and user.organization_id == workspace.organization_id %}
             <option value="{{ user.id }}">{{ user.email }}</option>
             {% endfor %}
           </select>
@@ -81,22 +121,34 @@
   <h2>Accounts</h2>
   <div class="table-wrap">
     <table class="data-table">
-      <thead><tr><th>Email</th><th>Type</th><th>Status</th><th>Reset password</th><th>Access</th></tr></thead>
+      <thead><tr><th>Email</th><th>Organization</th><th>Type</th><th>Status</th><th>Reset password</th><th>Role</th><th>Access</th></tr></thead>
       <tbody>
       {% for user in users %}
         <tr>
           <td>{{ user.email }}</td>
-          <td>{{ 'Platform admin' if user.is_platform_admin else 'Workspace user' }}</td>
+          <td>{{ user.organization_name or '—' }}</td>
+          <td>{{ 'Platform admin' if user.is_platform_admin else ('Organization admin' if user.is_org_admin else 'Workspace user') }}</td>
           <td><span class="badge {{ 'badge-active' if user.active else 'badge-archived' }}">{{ 'Active' if user.active else 'Disabled' }}</span></td>
           <td>
             {% if not user.is_platform_admin %}
             <form method="post" action="/admin/users/{{ user.id }}/password" class="admin-password-form">
               <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
-              <input type="password" name="password" minlength="12" placeholder="Temporary password" required>
-              <input type="password" name="confirm_password" minlength="12" placeholder="Confirm password" required>
+              <input type="password" name="password" minlength="8" placeholder="Temporary password" required>
+              <input type="password" name="confirm_password" minlength="8" placeholder="Confirm password" required>
               <button type="submit">Reset</button>
             </form>
             {% else %}<span class="muted small">Use account password page</span>{% endif %}
+          </td>
+          <td>
+            {% if user.is_platform_admin %}
+            <span class="muted small">Platform</span>
+            {% else %}
+            <form method="post" action="/admin/users/{{ user.id }}/role" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
+              <input type="hidden" name="is_org_admin" value="{{ 'false' if user.is_org_admin else 'true' }}">
+              <button type="submit">{{ 'Make workspace user' if user.is_org_admin else 'Make org admin' }}</button>
+            </form>
+            {% endif %}
           </td>
           <td>
             {% if not user.is_platform_admin %}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Organization administration{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>{{ organization.name }}</h1>
+  <span class="badge badge-new">Organization admin</span>
+</div>
+<p class="muted">Manage workspaces and accounts in this organization. Bookkeeping data is available only for workspaces assigned below.</p>
+{% if error %}<section class="panel error-panel"><p class="error" role="alert">{{ error }}</p></section>{% endif %}
+
+<section class="panel">
+  <h2>Create workspace</h2>
+  <form method="post" action="/organization/workspaces" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
+    <label class="field">Workspace name
+      <input type="text" name="name" maxlength="120" required>
+    </label>
+    <button type="submit" class="primary">Create workspace</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Create account</h2>
+  <p class="muted small">New accounts have no workspace access until assigned below. Passwords need at least 8 characters, with uppercase, lowercase, and a special character.</p>
+  <form method="post" action="/organization/users" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
+    <label class="field">Email
+      <input type="email" name="email" maxlength="254" required>
+    </label>
+    <label class="field">Temporary password
+      <input type="password" name="password" minlength="8" required>
+    </label>
+    <button type="submit" class="primary">Create account</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Workspaces</h2>
+  {% if workspaces %}
+    {% for workspace in workspaces %}
+    <article class="admin-workspace">
+      <div class="page-header">
+        <h3>{{ workspace.name }}</h3>
+        <span class="muted small">{{ workspace.members|length }} assigned</span>
+      </div>
+      <form method="post" action="/organization/workspaces/{{ workspace.id }}/members" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
+        <label class="field">Assign account
+          <select name="user_id" required>
+            <option value="">Choose an account…</option>
+            {% for user in users if user.active %}
+            <option value="{{ user.id }}">{{ user.email }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button type="submit">Assign</button>
+      </form>
+      {% if workspace.members %}
+      <ul class="admin-members">
+        {% for member in workspace.members %}
+        <li>
+          <span>{{ member.email }}{% if not member.active %} <span class="muted">(disabled)</span>{% endif %}</span>
+          <form method="post" action="/organization/workspaces/{{ workspace.id }}/members/{{ member.id }}/remove">
+            <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
+            <button type="submit">Remove</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted small">No accounts assigned.</p>
+      {% endif %}
+    </article>
+    {% endfor %}
+  {% else %}
+  <p class="muted">No workspaces yet.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Accounts</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Email</th><th>Type</th><th>Status</th><th>Reset password</th><th>Access</th></tr></thead>
+      <tbody>
+      {% for user in users %}
+        <tr>
+          <td>{{ user.email }}</td>
+          <td>{{ 'Organization admin' if user.is_org_admin else 'Workspace user' }}</td>
+          <td><span class="badge {{ 'badge-active' if user.active else 'badge-archived' }}">{{ 'Active' if user.active else 'Disabled' }}</span></td>
+          <td>
+            {% if not user.is_org_admin %}
+            <form method="post" action="/organization/users/{{ user.id }}/password" class="admin-password-form">
+              <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
+              <input type="password" name="password" minlength="8" placeholder="Temporary password" required>
+              <input type="password" name="confirm_password" minlength="8" placeholder="Confirm password" required>
+              <button type="submit">Reset</button>
+            </form>
+            {% else %}<span class="muted small">Managed by platform admin</span>{% endif %}
+          </td>
+          <td>
+            {% if not user.is_org_admin %}
+            <form method="post" action="/organization/users/{{ user.id }}/active" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
+              <input type="hidden" name="active" value="{{ 'false' if user.active else 'true' }}">
+              <button type="submit">{{ 'Disable' if user.active else 'Enable' }}</button>
+            </form>
+            {% else %}<span class="muted small">Admin-only</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

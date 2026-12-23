@@ -18,13 +18,28 @@ router = APIRouter(dependencies=[Depends(require_workspace_user), Depends(requir
 PREP_FILE = Path(__file__).resolve().parents[3] / "QuickBooks-Prep.IIF"
 
 
-def _table_context(conn: sqlite3.Connection, show_archived: bool, user_id: int) -> dict[str, Any]:
+def _table_context(
+    conn: sqlite3.Connection,
+    show_archived: bool,
+    user_id: int,
+    active_workspace_id: int | None = None,
+) -> dict[str, Any]:
     workspace_ids = auth_service.workspace_ids(conn, user_id)
+    workspaces = auth_service.workspaces_for_user(conn, user_id)
+    if active_workspace_id not in workspace_ids:
+        active_workspace_id = None
+    if active_workspace_id is not None:
+        workspace_ids = [active_workspace_id]
+    active_workspace_name = next(
+        (row["name"] for row in workspaces if row["id"] == active_workspace_id), None
+    )
     return {
         "clients": service.list_clients(conn, show_archived, workspace_ids),
         "show_archived": show_archived,
         "archived_count": service.archived_count(conn, workspace_ids),
-        "workspaces": auth_service.workspaces_for_user(conn, user_id),
+        "workspaces": workspaces,
+        "active_workspace_id": active_workspace_id,
+        "active_workspace_name": active_workspace_name,
     }
 
 
@@ -48,7 +63,14 @@ def _form_error(request: Request, context: dict[str, Any], message: str) -> HTML
 @router.get("/", response_class=HTMLResponse)
 def clients_page(request: Request, show_archived: bool = False, conn: sqlite3.Connection = Depends(get_db)):
     return templates.TemplateResponse(
-        request, "clients_list.html", _table_context(conn, show_archived, request.state.user["id"])
+        request,
+        "clients_list.html",
+        _table_context(
+            conn,
+            show_archived,
+            request.state.user["id"],
+            request.state.active_workspace_id,
+        ),
     )
 
 
@@ -66,7 +88,14 @@ def quickbooks_prep_iif():
 @router.get("/clients/table", response_class=HTMLResponse)
 def clients_table(request: Request, show_archived: bool = False, conn: sqlite3.Connection = Depends(get_db)):
     return templates.TemplateResponse(
-        request, "_clients_table.html", _table_context(conn, show_archived, request.state.user["id"])
+        request,
+        "_clients_table.html",
+        _table_context(
+            conn,
+            show_archived,
+            request.state.user["id"],
+            request.state.active_workspace_id,
+        ),
     )
 
 
@@ -82,6 +111,7 @@ def new_client_form(
         "error": None,
         "show_archived": show_archived,
         "workspaces": auth_service.workspaces_for_user(conn, request.state.user["id"]),
+        "active_workspace_id": request.state.active_workspace_id,
     }
     return templates.TemplateResponse(request, "_client_form.html", context)
 
@@ -95,7 +125,10 @@ def create_client(
     conn: sqlite3.Connection = Depends(get_db),
 ):
     workspace_ids = auth_service.workspace_ids(conn, request.state.user["id"])
-    if not workspace_id and len(workspace_ids) == 1:
+    active_workspace_id = request.state.active_workspace_id
+    if not workspace_id and active_workspace_id in workspace_ids:
+        workspace_id = active_workspace_id
+    elif not workspace_id and len(workspace_ids) == 1:
         workspace_id = workspace_ids[0]
     if workspace_id not in workspace_ids:
         raise HTTPException(status_code=404, detail="Workspace not found.")
@@ -107,10 +140,18 @@ def create_client(
             "name": name,
             "show_archived": show_archived,
             "workspaces": auth_service.workspaces_for_user(conn, request.state.user["id"]),
+            "active_workspace_id": active_workspace_id,
         }
         return _form_error(request, context, str(exc))
     return templates.TemplateResponse(
-        request, "_clients_refresh.html", _table_context(conn, show_archived, request.state.user["id"])
+        request,
+        "_clients_refresh.html",
+        _table_context(
+            conn,
+            show_archived,
+            request.state.user["id"],
+            active_workspace_id,
+        ),
     )
 
 
@@ -140,7 +181,14 @@ def _set_status(request: Request, conn: sqlite3.Connection, client_id: int, stat
     _get_client_or_404(conn, client_id)
     service.set_status(conn, client_id, status)
     return templates.TemplateResponse(
-        request, "_clients_table.html", _table_context(conn, show_archived, request.state.user["id"])
+        request,
+        "_clients_table.html",
+        _table_context(
+            conn,
+            show_archived,
+            request.state.user["id"],
+            request.state.active_workspace_id,
+        ),
     )
 
 

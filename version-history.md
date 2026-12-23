@@ -2,6 +2,14 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 
+## 0.5.0 - Organizations, workspace switching, and dark mode
+
+- **Organizations:** added organizations above workspaces. Platform administrators create organizations and appoint organization administrators. Organization administrators manage workspaces and regular accounts in their own organization and can access bookkeeping data for workspaces assigned to them. Accounts and workspaces are isolated by organization.
+- **Workspace switcher:** the top bar shows the organization name centered, plus an icon button before Sign out to switch between assigned workspaces and filter the client list.
+- **Dark mode:** the top bar has a single theme button on every page, including sign-in. The site follows the system theme by default, remembers an explicit light/dark choice, and resumes following the system when the choice matches it.
+- **Password policy:** passwords require at least 8 characters, including an uppercase letter, a lowercase letter, and a special character. Generated temporary administrator passwords meet this policy.
+- **Schema:** database schema is version 4; existing databases are archived and rejected. Use new, empty database and upload directories to start fresh.
+
 ## 0.4.1 - First-run administrator setup
 
 - **First-run administrator:** On a fresh `/data` volume, set `IBK_ADMIN_EMAIL` in `docker-compose.yml` (or pass `--admin-email EMAIL`) before the first start. IBK creates the platform administrator with a generated temporary password printed in the container logs (`docker compose logs ibk`). The password must be changed at first sign-in; it is not written to the log file. Without an admin email, the server starts and warns that no administrator exists.

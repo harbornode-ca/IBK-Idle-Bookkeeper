@@ -3,7 +3,11 @@
 {% block content %}
 <div class="page-header">
   <h1>Clients</h1>
+  {% if active_workspace_name %}
+  <span class="muted">{{ active_workspace_name }}</span>
+  {% else %}
   <span class="muted">{{ workspaces|length }} workspace{{ '' if workspaces|length == 1 else 's' }}</span>
+  {% endif %}
 </div>
 {% include "_clients_table.html" %}
 {% endblock %}

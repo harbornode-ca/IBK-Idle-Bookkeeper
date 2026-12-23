@@ -1,32 +1,52 @@
--- Current base schema. Version 2 databases are upgraded in place; older or
--- unknown databases are archived and rejected.
+-- Current base schema. Existing databases from earlier releases are archived
+-- and rejected; this schema is only installed into a fresh database.
 
 CREATE TABLE IF NOT EXISTS app_meta (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
 
-INSERT OR IGNORE INTO app_meta (key, value) VALUES ('schema_version', '3');
+INSERT OR IGNORE INTO app_meta (key, value) VALUES ('schema_version', '4');
+
+CREATE TABLE IF NOT EXISTS organizations (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 
 CREATE TABLE IF NOT EXISTS users (
     id                   INTEGER PRIMARY KEY,
     email                TEXT NOT NULL UNIQUE COLLATE NOCASE,
     password_hash        TEXT NOT NULL,
+    organization_id      INTEGER REFERENCES organizations(id) ON DELETE CASCADE,
     is_platform_admin    INTEGER NOT NULL DEFAULT 0 CHECK (is_platform_admin IN (0, 1)),
+    is_org_admin         INTEGER NOT NULL DEFAULT 0 CHECK (is_org_admin IN (0, 1)),
     active               INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
     must_change_password INTEGER NOT NULL DEFAULT 0 CHECK (must_change_password IN (0, 1)),
     created_at           TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at           TEXT NOT NULL DEFAULT (datetime('now'))
+    updated_at           TEXT NOT NULL DEFAULT (datetime('now')),
+    CHECK (is_platform_admin = 0 OR organization_id IS NULL),
+    CHECK (is_platform_admin = 0 OR is_org_admin = 0),
+    CHECK (is_platform_admin = 1 OR organization_id IS NOT NULL),
+    CHECK (is_org_admin = 0 OR organization_id IS NOT NULL)
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS single_platform_admin
     ON users (is_platform_admin) WHERE is_platform_admin = 1;
 
+CREATE INDEX IF NOT EXISTS users_organization ON users (organization_id, email COLLATE NOCASE);
+
 CREATE TABLE IF NOT EXISTS workspaces (
-    id         INTEGER PRIMARY KEY,
-    name       TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    id              INTEGER PRIMARY KEY,
+    organization_id INTEGER NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    name            TEXT NOT NULL COLLATE NOCASE,
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (organization_id, name)
 );
+
+CREATE INDEX IF NOT EXISTS workspaces_organization ON workspaces (organization_id, name COLLATE NOCASE);
 
 CREATE TABLE IF NOT EXISTS workspace_memberships (
     user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -49,6 +69,24 @@ BEFORE UPDATE OF user_id ON workspace_memberships
 WHEN (SELECT is_platform_admin FROM users WHERE id = NEW.user_id) = 1
 BEGIN
     SELECT RAISE(ABORT, 'platform admins cannot be workspace members');
+END;
+
+CREATE TRIGGER IF NOT EXISTS prevent_cross_organization_membership
+BEFORE INSERT ON workspace_memberships
+WHEN (SELECT is_platform_admin FROM users WHERE id = NEW.user_id) = 0
+ AND (SELECT organization_id FROM users WHERE id = NEW.user_id)
+     IS NOT (SELECT organization_id FROM workspaces WHERE id = NEW.workspace_id)
+BEGIN
+    SELECT RAISE(ABORT, 'users and workspaces must belong to the same organization');
+END;
+
+CREATE TRIGGER IF NOT EXISTS prevent_cross_organization_membership_update
+BEFORE UPDATE OF user_id, workspace_id ON workspace_memberships
+WHEN (SELECT is_platform_admin FROM users WHERE id = NEW.user_id) = 0
+ AND (SELECT organization_id FROM users WHERE id = NEW.user_id)
+     IS NOT (SELECT organization_id FROM workspaces WHERE id = NEW.workspace_id)
+BEGIN
+    SELECT RAISE(ABORT, 'users and workspaces must belong to the same organization');
 END;
 
 CREATE TRIGGER IF NOT EXISTS prevent_promoting_workspace_member

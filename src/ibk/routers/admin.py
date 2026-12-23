@@ -34,13 +34,16 @@ def _audit(
 
 
 def _admin_context(conn: sqlite3.Connection, error: str | None = None) -> dict:
+    organizations = auth_service.list_organizations(conn)
     workspaces = []
     for row in conn.execute(
-        "SELECT id, name, created_at FROM workspaces ORDER BY name COLLATE NOCASE"
+        "SELECT w.id, w.name, w.organization_id, o.name AS organization_name "
+        "FROM workspaces w JOIN organizations o ON o.id = w.organization_id "
+        "ORDER BY o.name COLLATE NOCASE, w.name COLLATE NOCASE"
     ):
         members = list(
             conn.execute(
-                "SELECT u.id, u.email, u.active FROM users u "
+                "SELECT u.id, u.email, u.active, u.is_org_admin FROM users u "
                 "JOIN workspace_memberships m ON m.user_id = u.id "
                 "WHERE m.workspace_id = ? ORDER BY u.email COLLATE NOCASE",
                 (row["id"],),
@@ -49,11 +52,18 @@ def _admin_context(conn: sqlite3.Connection, error: str | None = None) -> dict:
         workspaces.append({**dict(row), "members": members})
     users = list(
         conn.execute(
-            "SELECT id, email, active, is_platform_admin, created_at FROM users "
-            "ORDER BY is_platform_admin DESC, email COLLATE NOCASE"
+            "SELECT u.id, u.email, u.active, u.is_platform_admin, u.is_org_admin, "
+            "u.organization_id, o.name AS organization_name, u.created_at "
+            "FROM users u LEFT JOIN organizations o ON o.id = u.organization_id "
+            "ORDER BY u.is_platform_admin DESC, o.name COLLATE NOCASE, u.email COLLATE NOCASE"
         )
     )
-    return {"workspaces": workspaces, "users": users, "error": error}
+    return {
+        "organizations": organizations,
+        "workspaces": workspaces,
+        "users": users,
+        "error": error,
+    }
 
 
 @router.get("", response_class=HTMLResponse)
@@ -62,19 +72,43 @@ def admin_page(request: Request, conn: sqlite3.Connection = Depends(get_db)):
     return templates.TemplateResponse(request, "admin.html", _admin_context(conn))
 
 
-@router.post("/workspaces", response_class=HTMLResponse)
-def create_workspace(
+@router.post("/organizations", response_class=HTMLResponse)
+def create_organization(
     request: Request,
     name: str = Form(""),
     conn: sqlite3.Connection = Depends(get_db),
 ):
     try:
-        workspace_id = auth_service.create_workspace(conn, name)
+        organization_id = auth_service.create_organization(conn, name)
     except AuthError as exc:
         return templates.TemplateResponse(
             request, "admin.html", _admin_context(conn, str(exc)), status_code=400
         )
-    _audit(conn, request.state.user["id"], "workspace.created", "workspace", workspace_id)
+    _audit(conn, request.state.user["id"], "organization.created", "organization", organization_id)
+    return RedirectResponse("/admin", status_code=303)
+
+
+@router.post("/workspaces", response_class=HTMLResponse)
+def create_workspace(
+    request: Request,
+    name: str = Form(""),
+    organization_id: int = Form(0),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    try:
+        workspace_id = auth_service.create_workspace(conn, name, organization_id)
+    except AuthError as exc:
+        return templates.TemplateResponse(
+            request, "admin.html", _admin_context(conn, str(exc)), status_code=400
+        )
+    _audit(
+        conn,
+        request.state.user["id"],
+        "workspace.created",
+        "workspace",
+        workspace_id,
+        {"organization_id": organization_id},
+    )
     return RedirectResponse("/admin", status_code=303)
 
 
@@ -83,15 +117,34 @@ def create_user(
     request: Request,
     email: str = Form(""),
     password: str = Form(""),
+    organization_id: int = Form(0),
+    is_org_admin: bool = Form(False),
     conn: sqlite3.Connection = Depends(get_db),
 ):
     try:
-        user = auth_service.create_user(conn, email, password)
+        user = auth_service.create_user(
+            conn,
+            email,
+            password,
+            organization_id=organization_id or None,
+            is_org_admin=is_org_admin,
+        )
     except AuthError as exc:
         return templates.TemplateResponse(
             request, "admin.html", _admin_context(conn, str(exc)), status_code=400
         )
-    _audit(conn, request.state.user["id"], "account.created", "user", user.id, {"email": user.email})
+    _audit(
+        conn,
+        request.state.user["id"],
+        "account.created",
+        "user",
+        user.id,
+        {
+            "email": user.email,
+            "organization_id": user.organization_id,
+            "is_org_admin": user.is_org_admin,
+        },
+    )
     return RedirectResponse("/admin", status_code=303)
 
 
@@ -111,14 +164,20 @@ def assign_member(
             request, "admin.html", _admin_context(conn, str(exc)), status_code=400
         )
     user = auth_service.get_user(conn, user_id)
-    workspace = conn.execute("SELECT name FROM workspaces WHERE id = ?", (workspace_id,)).fetchone()
+    workspace = conn.execute(
+        "SELECT name, organization_id FROM workspaces WHERE id = ?", (workspace_id,)
+    ).fetchone()
     _audit(
         conn,
         request.state.user["id"],
         "workspace.member_added",
         "workspace",
         workspace_id,
-        {"email": user.email, "workspace": workspace["name"]},
+        {
+            "email": user.email,
+            "workspace": workspace["name"],
+            "organization_id": workspace["organization_id"],
+        },
     )
     return RedirectResponse("/admin", status_code=303)
 
@@ -131,7 +190,8 @@ def remove_member(
     conn: sqlite3.Connection = Depends(get_db),
 ):
     member = conn.execute(
-        "SELECT u.email, w.name AS workspace_name FROM workspace_memberships m "
+        "SELECT u.email, w.name AS workspace_name, w.organization_id "
+        "FROM workspace_memberships m "
         "JOIN users u ON u.id = m.user_id JOIN workspaces w ON w.id = m.workspace_id "
         "WHERE m.workspace_id = ? AND m.user_id = ?",
         (workspace_id, user_id),
@@ -145,7 +205,11 @@ def remove_member(
         "workspace.member_removed",
         "workspace",
         workspace_id,
-        {"email": member["email"], "workspace": member["workspace_name"]},
+        {
+            "email": member["email"],
+            "workspace": member["workspace_name"],
+            "organization_id": member["organization_id"],
+        },
     )
     return RedirectResponse("/admin", status_code=303)
 
@@ -172,7 +236,34 @@ def update_user_status(
         "account.activated" if active else "account.deactivated",
         "user",
         user_id,
-        {"email": user.email},
+        {"email": user.email, "organization_id": user.organization_id},
+    )
+    return RedirectResponse("/admin", status_code=303)
+
+
+@router.post("/users/{user_id}/role")
+def update_org_admin(
+    request: Request,
+    user_id: int,
+    is_org_admin: bool = Form(False),
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    try:
+        user = auth_service.get_user(conn, user_id)
+        auth_service.set_org_admin(conn, user_id, is_org_admin)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail="Account not found.") from exc
+    except AuthError as exc:
+        return templates.TemplateResponse(
+            request, "admin.html", _admin_context(conn, str(exc)), status_code=400
+        )
+    _audit(
+        conn,
+        request.state.user["id"],
+        "account.org_admin_granted" if is_org_admin else "account.org_admin_revoked",
+        "user",
+        user_id,
+        {"email": user.email, "organization_id": user.organization_id},
     )
     return RedirectResponse("/admin", status_code=303)
 
@@ -198,5 +289,12 @@ def reset_user_password(
         return templates.TemplateResponse(
             request, "admin.html", _admin_context(conn, str(exc)), status_code=400
         )
-    _audit(conn, request.state.user["id"], "account.password_reset", "user", user_id)
+    _audit(
+        conn,
+        request.state.user["id"],
+        "account.password_reset",
+        "user",
+        user_id,
+        {"email": user.email, "organization_id": user.organization_id},
+    )
     return RedirectResponse("/admin", status_code=303)

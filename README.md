@@ -6,7 +6,7 @@ IBK helps a bookkeeper turn bank and credit card statements into QuickBooks Desk
 
 ## Status
 
-Version 0.4.1 adds first-run administrator setup on top of the authentication and isolated workspaces added in 0.4.0:
+Version 0.5.0 adds organizations, workspace switching, and dark mode on top of the first-run administrator setup added in 0.4.1:
 
 1. Create a client and import the QuickBooks lists (IIF). Review the differences before applying.
 2. Adjust the lists in QuickBooks Settings and set the statement settings (IIF date format, keywords).
@@ -15,7 +15,7 @@ Version 0.4.1 adds first-run administrator setup on top of the authentication an
 
 Deposits are kept for review but are not exported. Customer payments go to Undeposited Funds in QuickBooks. Refunds are exported as reversing deposits (bank) or card refunds (card). Archived statements can be restored from the Statements page.
 
-The platform administrator manages accounts, workspaces, and assignments, but cannot access bookkeeping data. Workspace users see data only for workspaces assigned to them. A user assigned to several workspaces sees their clients together.
+Organizations contain workspaces and accounts. The platform administrator manages organizations, appoints organization administrators, and can manage any organization's accounts and workspaces, but cannot access bookkeeping data. Organization administrators manage workspaces and regular accounts in their own organization; they can access bookkeeping data only for workspaces assigned to them. Workspace users see data only for workspaces assigned to them. A user assigned to several workspaces sees their clients together.
 
 ## Requirements
 
@@ -30,19 +30,15 @@ cp config.example.toml config.toml   # then edit config.toml
 uv run ibk --config ./config.toml --admin-email admin@example.com
 ```
 
-On the first run, when no platform administrator exists, `--admin-email` creates the administrator and generates a temporary password. The temporary password is printed once to the server console and must be changed at first sign-in. After an administrator exists, `--admin-email` exits with an error; omit it for later runs. Start the server afterward (or instead use `IBK_ADMIN_EMAIL=admin@example.com` in the environment). In **Admin**, create workspaces, create user accounts, and assign accounts to one or more workspaces. New accounts require a password of at least 12 characters. Users can change their password from the account menu; the platform administrator can reset any account password from the CLI:
+On the first run, when no platform administrator exists, `--admin-email` creates the administrator and generates a temporary password. The temporary password is printed once to the server console and must be changed at first sign-in. After an administrator exists, `--admin-email` exits with an error; omit it for later runs. Start the server afterward (or instead use `IBK_ADMIN_EMAIL=admin@example.com` in the environment). In **Admin**, create organizations, create workspaces, create user accounts, and appoint organization administrators. Organization administrators manage workspaces and regular accounts in their own organization from **Organization**. Passwords need at least 8 characters, including an uppercase letter, a lowercase letter, and a special character. Users can change their password from the account menu; the platform administrator can reset any account password from the CLI:
 
 ```bash
 uv run ibk --config ./config.toml reset-password admin@example.com
 ```
 
-The platform administrator has no workspace membership and cannot view bookkeeping data. Workspace users can only access clients and financial data in their assigned workspaces. Disable an account or remove a workspace assignment in **Admin** to revoke access.
+The platform administrator has no workspace membership and cannot view bookkeeping data. Organization administrators can only access clients and financial data for workspaces they are assigned to. Workspace users can only access clients and financial data in their assigned workspaces. Disable an account or remove a workspace assignment in **Admin** or **Organization** to revoke access.
 
-### Upgrade from 0.4.0
-
-Databases from 0.4.0 upgrade in place, preserving accounts, workspaces, and bookkeeping data; the `must_change_password` column is added automatically.
-
-### Upgrade from 0.3.1 or earlier
+### Upgrade from 0.4.1 or earlier
 
 This release changes the database schema and does not migrate existing databases. On detecting an incompatible database, IBK saves a timestamped ZIP archive under `<database-dir>/backups/` containing a consistent SQLite snapshot, a manifest, and files from `upload-dir`, then stops without changing the existing database. Keep the archive as a preservation copy; it is not an import or restore mechanism. To start fresh, point both `database-dir` and `upload-dir` at new, empty locations. Do not delete the old database or archive until you have verified that you no longer need them.
 
@@ -124,12 +120,15 @@ ocr-model = "put-vision-model-here"
 
 Never commit a real `config.toml`, databases, or uploads. They are git-ignored.
 
-## Accounts and workspaces
+## Organizations, accounts, and workspaces
 
+- The hierarchy is **Organization → Workspace → Account**. Every account except the platform administrator belongs to one organization and can be assigned to workspaces in that organization.
 - The first platform administrator is bootstrapped on startup by setting `IBK_ADMIN_EMAIL` or passing `--admin-email EMAIL` when no administrator exists. IBK generates a temporary password, prints it once to the console, and requires it to be changed at first sign-in. After that, `--admin-email` errors and `IBK_ADMIN_EMAIL` is ignored. Only one platform administrator is supported. If the administrator password is lost, use `ibk reset-password EMAIL` on the server.
-- Platform administrators manage accounts, workspaces, and memberships, but are deliberately denied access to all bookkeeping routes.
-- Workspace accounts have no data access until assigned. A user can belong to multiple workspaces; clients in all assigned workspaces appear together.
-- Passwords must be at least 12 characters. Sessions expire after 12 hours. Sign out to end a session early.
+- Platform administrators create organizations, workspaces, and accounts, and appoint organization administrators. They are deliberately denied access to all bookkeeping routes.
+- Organization administrators manage workspaces and regular accounts in their own organization, but cannot appoint other organization administrators. They can access bookkeeping data only for workspaces they are assigned to.
+- Workspace accounts have no data access until assigned. A user can belong to multiple workspaces within their organization; clients in all assigned workspaces appear together, and the workspace switcher in the top bar filters the client list to one workspace (or back to all). The organization name is shown in the center of the top bar.
+- Passwords must be at least 8 characters and include an uppercase letter, a lowercase letter, and a special character. Sessions expire after 12 hours. Sign out to end a session early.
+- The theme button in the top bar switches between light and dark with one click. By default it follows the system theme; an explicit choice is remembered, and switching back to the system theme resumes following system changes.
 - Protect non-local deployments with HTTPS and `secure-cookies = true`. The setting secures authentication cookies; it does not configure TLS.
 
 ## Matching

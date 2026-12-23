@@ -15,8 +15,8 @@ import logging
 from ibk.ai import build_ai_services, build_extractor, matching_summary, model_summary, unavailable_reason
 from ibk.config import Config
 from ibk.db import connect, init_db
-from ibk.routers import admin, auth, clients, quickbooks, settings, statements, system
-from ibk.services.auth import session_user, workspace_ids
+from ibk.routers import admin, auth, clients, organization, quickbooks, settings, statements, system, workspaces
+from ibk.services.auth import session_user, workspaces_for_user
 from ibk.services import statements as statement_service
 from ibk.services.extraction import Extractor
 from ibk.services.matching import AIServices
@@ -83,11 +83,21 @@ def create_app(
         conn = connect(config.database_path)
         try:
             user = session_user(conn, token)
-            memberships = workspace_ids(conn, user["id"]) if user and not user["is_platform_admin"] else []
+            if user and not user["is_platform_admin"]:
+                workspace_rows = workspaces_for_user(conn, user["id"])
+            else:
+                workspace_rows = []
+            memberships = [row["id"] for row in workspace_rows]
         finally:
             conn.close()
+        active_workspace_id = None
+        raw_workspace = request.cookies.get("ibk_workspace", "")
+        if raw_workspace.isdigit() and int(raw_workspace) in memberships:
+            active_workspace_id = int(raw_workspace)
         request.state.user = user
         request.state.session_token = token
+        request.state.workspaces = workspace_rows
+        request.state.active_workspace_id = active_workspace_id
 
         if path == "/health" or path.startswith("/static/") or path in ("/login",):
             return await call_next(request)
@@ -121,6 +131,21 @@ def create_app(
                 status_code=403,
                 headers={"Cache-Control": "no-store"},
             )
+        elif user["is_org_admin"]:
+            if not (
+                path.startswith("/organization")
+                or path.startswith("/account")
+                or path == "/logout"
+            ) and not memberships:
+                return RedirectResponse("/organization", status_code=303)
+        elif path.startswith("/organization"):
+            return templates.TemplateResponse(
+                request,
+                "error.html",
+                {"status": 403, "message": "Organization administrator access required."},
+                status_code=403,
+                headers={"Cache-Control": "no-store"},
+            )
         elif not memberships and path not in ("/no-workspace", "/account/password", "/logout"):
             return RedirectResponse("/no-workspace", status_code=303)
 
@@ -134,6 +159,8 @@ def create_app(
     app.include_router(system.router)
     app.include_router(auth.router)
     app.include_router(admin.router)
+    app.include_router(organization.router)
+    app.include_router(workspaces.router)
     app.include_router(clients.router)
     app.include_router(quickbooks.router)
     app.include_router(settings.router)

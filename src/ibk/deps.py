@@ -36,6 +36,15 @@ def require_platform_admin(request: Request) -> dict:
     return user
 
 
+def require_organization_admin(request: Request) -> dict:
+    user = getattr(request.state, "user", None)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Sign in to continue.")
+    if user["is_platform_admin"] or not user["is_org_admin"] or user["organization_id"] is None:
+        raise HTTPException(status_code=403, detail="Organization administrator access required.")
+    return user
+
+
 def require_current_user(request: Request) -> dict:
     user = getattr(request.state, "user", None)
     if user is None:

@@ -10,13 +10,14 @@ from ibk.db import connect, init_db
 from ibk.services import auth as auth_service
 
 
-def prepare_authenticated_client(client, config_path: Path, *, email="user@example.com", password="temporary-password-123"):
+def prepare_authenticated_client(client, config_path: Path, *, email="user@example.com", password="Temporary-password-123!"):
     config = load_config(config_path)
     init_db(config.database_path, config.upload_dir)
     conn = connect(config.database_path)
     try:
-        workspace_id = auth_service.create_workspace(conn, "Test Workspace")
-        user = auth_service.create_user(conn, email, password)
+        organization_id = auth_service.create_organization(conn, "Test Organization")
+        workspace_id = auth_service.create_workspace(conn, "Test Workspace", organization_id)
+        user = auth_service.create_user(conn, email, password, organization_id=organization_id)
         auth_service.add_member(conn, workspace_id, user.id)
     finally:
         conn.close()
@@ -61,7 +62,8 @@ def db(tmp_path: Path) -> sqlite3.Connection:
     path = tmp_path / "service.db"
     init_db(path)
     conn = connect(path)
-    auth_service.create_workspace(conn, "Test Workspace")
+    organization_id = auth_service.create_organization(conn, "Test Organization")
+    auth_service.create_workspace(conn, "Test Workspace", organization_id)
     yield conn
     conn.close()
 

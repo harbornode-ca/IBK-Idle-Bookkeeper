@@ -7,6 +7,22 @@
   <title>{% block title %}IBK{% endblock %} - Idle Bookkeeper</title>
   <link rel="icon" type="image/png" href="{{ url_for('static', path='favicon.png') }}?v={{ static_version }}">
   <link rel="preload" href="{{ url_for('static', path='fonts/Manrope-Variable.ttf') }}" as="font" type="font/ttf" crossorigin>
+  <script>
+    (function () {
+      var key = "ibk-theme";
+      var saved = null;
+      try { saved = localStorage.getItem(key); } catch (error) {}
+      if (saved !== "light" && saved !== "dark") saved = null;
+      var system = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      if (saved === system) {
+        saved = null;
+        try { localStorage.removeItem(key); } catch (error) {}
+      }
+      var root = document.documentElement;
+      root.dataset.theme = saved || system;
+      root.dataset.themePreference = saved || "system";
+    })();
+  </script>
   <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v={{ static_version }}">
   <script src="{{ url_for('static', path='js/htmx.min.js') }}" defer></script>
   <script src="{{ url_for('static', path='js/app.js') }}?v={{ static_version }}" defer></script>
@@ -18,15 +34,35 @@
       <span>Idle Bookkeeper</span>
     </a>
     {% if request.state.user %}
+    {% set organization_name = request.state.user.organization_name or '' %}
+    {% else %}
+    {% set organization_name = '' %}
+    {% endif %}
+    <span class="organization-label">{{ organization_name }}</span>
     <nav class="account-nav" aria-label="Account">
+      {% if request.state.user %}
       <span>{{ request.state.user.email }}</span>
-      {% if request.state.user.is_platform_admin %}<a href="/admin">Admin</a>{% else %}<a href="/account/password">Password</a>{% endif %}
+      {% if request.state.user.is_platform_admin %}<a href="/admin">Admin</a>{% elif request.state.user.is_org_admin %}<a href="/organization">Organization</a>{% endif %}
+      <a href="/account/password">Password</a>
+      {% endif %}
+      {% include "_theme_toggle.html" %}
+      {% if request.state.user %}
+      {% if request.state.workspaces|length >= 2 %}
+      <button type="button" class="icon-button" hx-get="/workspaces/picker" hx-target="#dialog" hx-swap="innerHTML" aria-label="Change workspace" title="Change workspace">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+      </button>
+      {% endif %}
       <form method="post" action="/logout">
         <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
         <button type="submit">Sign out</button>
       </form>
+      {% endif %}
     </nav>
-    {% endif %}
   </header>
   <main class="content">
     {% block content %}{% endblock %}

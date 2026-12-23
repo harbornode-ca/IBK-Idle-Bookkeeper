@@ -10,6 +10,80 @@ document.addEventListener("htmx:configRequest", (event) => {
   if (token) event.detail.headers["X-CSRF-Token"] = token;
 });
 
+const THEME_STORAGE_KEY = "ibk-theme";
+const themeMediaQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+function systemTheme() {
+  return themeMediaQuery?.matches ? "dark" : "light";
+}
+
+function savedTheme() {
+  try {
+    const value = localStorage.getItem(THEME_STORAGE_KEY);
+    return value === "light" || value === "dark" ? value : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function storeTheme(theme) {
+  try {
+    if (theme) localStorage.setItem(THEME_STORAGE_KEY, theme);
+    else localStorage.removeItem(THEME_STORAGE_KEY);
+  } catch (error) {
+    // Storage can be unavailable in private or restricted contexts.
+  }
+}
+
+function updateThemeToggle(theme) {
+  const label = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+  document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
+    button.setAttribute("aria-label", label);
+    button.setAttribute("title", label);
+  });
+}
+
+function applyDocumentTheme(theme, preference) {
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  root.dataset.themePreference = preference;
+  updateThemeToggle(theme);
+}
+
+function syncThemeFromPreference() {
+  const system = systemTheme();
+  let saved = savedTheme();
+  if (saved === system) {
+    storeTheme(null);
+    saved = null;
+  }
+  applyDocumentTheme(saved || system, saved || "system");
+}
+
+function toggleTheme() {
+  const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  const next = current === "dark" ? "light" : "dark";
+  const saved = next === systemTheme() ? null : next;
+  storeTheme(saved);
+  applyDocumentTheme(next, saved || "system");
+}
+
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-theme-toggle]")) toggleTheme();
+});
+
+if (themeMediaQuery) {
+  const onSystemThemeChange = () => syncThemeFromPreference();
+  if (themeMediaQuery.addEventListener) themeMediaQuery.addEventListener("change", onSystemThemeChange);
+  else if (themeMediaQuery.addListener) themeMediaQuery.addListener(onSystemThemeChange);
+}
+
+window.addEventListener("storage", (event) => {
+  if (event.key === THEME_STORAGE_KEY || event.key === null) syncThemeFromPreference();
+});
+
+syncThemeFromPreference();
+
 document.addEventListener("click", (event) => {
   const closer = event.target.closest("[data-close-dialog]");
   if (closer) {

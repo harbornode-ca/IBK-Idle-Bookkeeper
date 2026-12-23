@@ -1,0 +1,20 @@
+<form class="dialog-form" method="post" action="/workspaces/select">
+  <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
+  <h2>Change workspace</h2>
+  <p class="muted small">Choose which workspace to work in.</p>
+  <div class="workspace-picker-options">
+    <button type="submit" name="workspace_id" value="all" class="workspace-option{% if not active_workspace_id %} is-current{% endif %}">
+      <span>All workspaces</span>
+      {% if not active_workspace_id %}<span class="workspace-current">Current</span>{% endif %}
+    </button>
+    {% for workspace in workspaces %}
+    <button type="submit" name="workspace_id" value="{{ workspace.id }}" class="workspace-option{% if active_workspace_id == workspace.id %} is-current{% endif %}">
+      <span>{{ workspace.name }}</span>
+      {% if active_workspace_id == workspace.id %}<span class="workspace-current">Current</span>{% endif %}
+    </button>
+    {% endfor %}
+  </div>
+  <div class="dialog-actions">
+    <button type="button" data-close-dialog>Cancel</button>
+  </div>
+</form>

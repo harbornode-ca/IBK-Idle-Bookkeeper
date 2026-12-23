@@ -21,11 +21,16 @@ router = APIRouter()
 
 
 def _landing(user) -> str:
-    forced = user.get("must_change_password", False) if isinstance(user, dict) else user.must_change_password
-    if forced:
+    def value(key: str):
+        return user.get(key, False) if isinstance(user, dict) else getattr(user, key, False)
+
+    if value("must_change_password"):
         return "/account/password"
-    admin = user.get("is_platform_admin", False) if isinstance(user, dict) else user.is_platform_admin
-    return "/admin" if admin else "/"
+    if value("is_platform_admin"):
+        return "/admin"
+    if value("is_org_admin"):
+        return "/organization"
+    return "/"
 
 
 def _safe_next(value: str) -> str:
@@ -130,6 +135,7 @@ def login(
         max_age=auth_service.SESSION_HOURS * 60 * 60,
     )
     response.delete_cookie("ibk_login_csrf", path="/")
+    response.delete_cookie("ibk_workspace", path="/")
     response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -144,6 +150,7 @@ def logout(request: Request, conn: sqlite3.Connection = Depends(get_db)):
     response.delete_cookie("ibk_session", path="/")
     response.delete_cookie("ibk_csrf", path="/")
     response.delete_cookie("ibk_login_csrf", path="/")
+    response.delete_cookie("ibk_workspace", path="/")
     return response
 
 
@@ -191,6 +198,7 @@ def change_password(
             response = RedirectResponse("/login?password_changed=1", status_code=303)
             response.delete_cookie("ibk_session", path="/")
             response.delete_cookie("ibk_csrf", path="/")
+            response.delete_cookie("ibk_workspace", path="/")
             return response
     return templates.TemplateResponse(
         request,

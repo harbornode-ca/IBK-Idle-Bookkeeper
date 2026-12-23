@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
-SCHEMA_VERSION = "3"
+SCHEMA_VERSION = "4"
 
 
 class IncompatibleDatabaseError(RuntimeError):
@@ -44,14 +44,22 @@ def _existing_schema_version(path: Path) -> str | None:
             if row is None:
                 return None
             required_columns = {
-                "users": {"id", "email", "password_hash", "is_platform_admin", "active"},
-                "workspaces": {"id", "name"},
+                "organizations": {"id", "name"},
+                "users": {
+                    "id",
+                    "email",
+                    "password_hash",
+                    "organization_id",
+                    "is_platform_admin",
+                    "is_org_admin",
+                    "active",
+                    "must_change_password",
+                },
+                "workspaces": {"id", "organization_id", "name"},
                 "workspace_memberships": {"user_id", "workspace_id"},
                 "auth_sessions": {"token_hash", "csrf_hash", "user_id", "expires_at"},
                 "clients": {"id", "workspace_id", "name", "status"},
             }
-            if row[0] == SCHEMA_VERSION:
-                required_columns["users"].add("must_change_password")
             for table, expected in required_columns.items():
                 columns = {
                     column[1]
@@ -138,34 +146,11 @@ def backup_legacy_data(path: Path, upload_dir: Path | None = None) -> Path:
     return archive_path
 
 
-def _upgrade_v2_to_v3(path: Path) -> None:
-    with closing(connect(path)) as conn:
-        try:
-            conn.execute("BEGIN IMMEDIATE")
-            columns = {column[1] for column in conn.execute("PRAGMA table_info(users)")}
-            if "must_change_password" not in columns:
-                conn.execute(
-                    "ALTER TABLE users ADD COLUMN must_change_password "
-                    "INTEGER NOT NULL DEFAULT 0 CHECK (must_change_password IN (0, 1))"
-                )
-            conn.execute(
-                "UPDATE app_meta SET value = ? WHERE key = 'schema_version'",
-                (SCHEMA_VERSION,),
-            )
-            conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
-            conn.commit()
-        except Exception:
-            conn.rollback()
-            raise
-
-
 def init_db(path: Path, upload_dir: Path | None = None) -> None:
-    """Create the current base schema, upgrade v2, or archive and reject old databases."""
+    """Create the current base schema; archive and reject incompatible databases."""
     path.parent.mkdir(parents=True, exist_ok=True)
     version = _existing_schema_version(path)
-    if version == "2":
-        _upgrade_v2_to_v3(path)
-    elif version != SCHEMA_VERSION:
+    if version != SCHEMA_VERSION:
         # A non-empty database without the current marker belongs to an older or
         # unknown schema. Never run CREATE IF NOT EXISTS against it: that can
         # leave a partially upgraded database that appears usable.
