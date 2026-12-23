@@ -43,6 +43,8 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/harbornode-ca/ibk-idle-bookkeeper
+          flavor: |
+            latest=false
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
