@@ -2,6 +2,11 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 
+## 0.5.2 - Trusted LAN HTTP configuration
+
+- **Configuration:** non-loopback `host` values no longer require `secure-cookies = true`, allowing plain HTTP deployments on a trusted LAN. Use `secure-cookies = true` behind HTTPS for anything beyond a trusted network.
+- **Docker Compose example:** `config.docker.example.toml` now defaults to `secure-cookies = false` for trusted LAN use.
+
 ## 0.5.1 - Docker Compose port mapping
 
 - **Docker Compose:** the sample now publishes `8888:8888` directly without a host address, and the container health check was removed.

@@ -1,10 +1,11 @@
 [general]
 database-dir = "/data"
 upload-dir = "/data/uploads"
-# The container listens on all interfaces. Use an HTTPS reverse proxy and set
-# secure-cookies = true before exposing it beyond localhost.
+# The container listens on all interfaces. secure-cookies = false allows plain
+# HTTP on a trusted LAN; set secure-cookies = true and use an HTTPS reverse
+# proxy before exposing it beyond a trusted network.
 host = "0.0.0.0"
-secure-cookies = true
+secure-cookies = false
 port = 8888
 max-upload-mb = 50
 # Can specify any compatible OpenAI or Anthropic endpoint

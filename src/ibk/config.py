@@ -107,8 +107,6 @@ def load_config(path: Path) -> Config:
         if not isinstance(values[key], bool):
             raise ConfigError(f"{key} must be true or false")
     host = str(values["host"])
-    if host not in ("127.0.0.1", "localhost", "::1") and not values["secure-cookies"]:
-        raise ConfigError("secure-cookies must be true when binding beyond localhost.")
     for key in ("input-price-per-million", "output-price-per-million"):
         value = values[key]
         if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:

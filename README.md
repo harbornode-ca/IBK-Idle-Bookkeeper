@@ -2,11 +2,11 @@
 
 IBK helps a bookkeeper turn bank and credit card statements into QuickBooks Desktop 2024 IIF imports. It keeps the QuickBooks lists (accounts, customers, vendors, payment methods, tax codes) up to date, reviews each statement's transactions, and exports bills, payments, and transfers as IIF files.
 
-> **Security:** IBK requires an account. Keep `host` on `127.0.0.1` unless deployed behind HTTPS; set `secure-cookies = true` when HTTPS terminates at the app or trusted reverse proxy.
+> **Security:** IBK requires an account. Keep `host` on `127.0.0.1` unless deployed behind HTTPS; set `secure-cookies = true` when HTTPS terminates at the app or trusted reverse proxy. Plain HTTP on a LAN requires `secure-cookies = false` and is only appropriate on a trusted network.
 
 ## Status
 
-Version 0.5.1 updates the Docker Compose sample to publish port 8888 directly and removes the container health check. It includes the 0.5.0 additions: organizations, workspace switching, and dark mode.
+Version 0.5.2 allows plain HTTP deployments on a trusted LAN with `secure-cookies = false`. It includes the 0.5.0 additions: organizations, workspace switching, and dark mode, plus the simplified Docker Compose port mapping from 0.5.1.
 
 1. Create a client and import the QuickBooks lists (IIF). Review the differences before applying.
 2. Adjust the lists in QuickBooks Settings and set the statement settings (IIF date format, keywords).
@@ -63,7 +63,7 @@ docker compose up -d
 docker compose logs ibk
 ```
 
-On the first start with no administrator, `IBK_ADMIN_EMAIL` creates the platform administrator and prints the generated temporary password to the container logs. Sign in with that password and change it when prompted. The variable is ignored once an administrator exists. Open http://127.0.0.1:8888. The config is mounted at `/config/config.toml`; the database, backups, and uploads live in the `ibk-data` volume. The sample publishes port 8888 on all interfaces. Put IBK behind an HTTPS reverse proxy before exposing it beyond localhost. Change the image tag in `docker-compose.yml` to run another version.
+On the first start with no administrator, `IBK_ADMIN_EMAIL` creates the platform administrator and prints the generated temporary password to the container logs. Sign in with that password and change it when prompted. The variable is ignored once an administrator exists. Open http://127.0.0.1:8888. The config is mounted at `/config/config.toml`; the database, backups, and uploads live in the `ibk-data` volume. The sample publishes port 8888 on all interfaces and uses `secure-cookies = false` so plain HTTP works on a trusted LAN. Set `secure-cookies = true` and put IBK behind an HTTPS reverse proxy before exposing it beyond a trusted network. Change the image tag in `docker-compose.yml` to run another version.
 
 When starting with an older database, the first run creates a pre-change archive in `/data/backups/` and exits without modifying the old database. To start fresh while retaining that archive, change `database-dir` to a new directory inside the volume (for example `/data/fresh`) and set `upload-dir` to `/data/fresh/uploads`, then recreate the container.
 
@@ -104,8 +104,8 @@ ocr-model = "put-vision-model-here"
 |---|---|---|
 | `database-dir` | required | Folder for `ibk.db` and pre-change archives. Created on startup. |
 | `upload-dir` | `<database-dir>/uploads` | Uploaded statements and IIF files. |
-| `host` | `127.0.0.1` | Non-loopback binds require `secure-cookies = true`. |
-| `secure-cookies` | `false` | Mark session and CSRF cookies Secure. Set true when using HTTPS; required when binding beyond localhost. |
+| `host` | `127.0.0.1` | Use `0.0.0.0` to listen on all interfaces. |
+| `secure-cookies` | `false` | Mark session and CSRF cookies Secure. Set `true` when using HTTPS; `false` sends cookies over plain HTTP and is only appropriate on a trusted LAN. |
 | `port` | `8888` | 1 to 65535. |
 | `max-upload-mb` | `50` | Upload size limit. |
 | `openai-compatible` / `anthropic-compatible` | `true` / `false` | Which API style the AI endpoint uses. |

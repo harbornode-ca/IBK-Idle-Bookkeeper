@@ -39,6 +39,15 @@ def test_defaults_apply(write_config, tmp_path):
     assert config.upload_dir == tmp_path / "uploads"
 
 
+def test_allows_plain_http_lan_bind_without_secure_cookies(write_config, tmp_path):
+    path = write_config(
+        f'[general]\ndatabase-dir = "{tmp_path}"\nhost = "0.0.0.0"\nsecure-cookies = false\n'
+    )
+    config = load_config(path)
+    assert config.host == "0.0.0.0"
+    assert config.secure_cookies is False
+
+
 @pytest.mark.parametrize(
     "body, message",
     [
@@ -47,7 +56,6 @@ def test_defaults_apply(write_config, tmp_path):
         ('[general]\ndatabase-dir = "/x"\nport = 0\n', "port"),
         ('[general]\ndatabase-dir = "/x"\nmax-upload-mb = 0\n', "max-upload-mb"),
         ('[general]\ndatabase-dir = "/x"\nopenai-compatible = "yes"\n', "openai-compatible"),
-        ('[general]\ndatabase-dir = "/x"\nhost = "0.0.0.0"\n', "secure-cookies"),
         ('[general]\ndatabase-dir = "/x"\nbogus = 1\n', "Unknown config keys: bogus"),
     ],
 )
