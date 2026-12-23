@@ -2,11 +2,11 @@
 
 IBK helps a bookkeeper turn bank and credit card statements into QuickBooks Desktop 2024 IIF imports. It keeps the QuickBooks lists (accounts, customers, vendors, payment methods, tax codes) up to date, reviews each statement's transactions, and exports bills, payments, and transfers as IIF files.
 
-> **Security:** there is no login yet. Keep `host` on `127.0.0.1` unless the machine is on a trusted network. Do not expose IBK to the public internet.
+> **Security:** IBK requires an account. Keep `host` on `127.0.0.1` unless deployed behind HTTPS; set `secure-cookies = true` when HTTPS terminates at the app or trusted reverse proxy.
 
 ## Status
 
-Version 0.3.1 covers the full workflow with per-transaction review and a refreshed, logo-led interface:
+Version 0.4.0 adds authentication and isolated workspaces to the full bookkeeping workflow:
 
 1. Create a client and import the QuickBooks lists (IIF). Review the differences before applying.
 2. Adjust the lists in QuickBooks Settings and set the statement settings (IIF date format, keywords).
@@ -15,7 +15,7 @@ Version 0.3.1 covers the full workflow with per-transaction review and a refresh
 
 Deposits are kept for review but are not exported. Customer payments go to Undeposited Funds in QuickBooks. Refunds are exported as reversing deposits (bank) or card refunds (card). Archived statements can be restored from the Statements page.
 
-Authentication and a global settings page are planned for version 0.4.0.
+The platform administrator manages accounts, workspaces, and assignments, but cannot access bookkeeping data. Workspace users see data only for workspaces assigned to them. A user assigned to several workspaces sees their clients together.
 
 ## Requirements
 
@@ -27,9 +27,20 @@ Authentication and a global settings page are planned for version 0.4.0.
 ```bash
 uv sync
 cp config.example.toml config.toml   # then edit config.toml
+uv run ibk --config ./config.toml create-admin admin@example.com
 ```
 
-The database is created from a single current schema. Databases from older builds are not upgraded, so start with a new `ibk.db` when moving to 0.1.0.
+The first command prompts for and confirms a password, then creates the platform administrator. Start the server afterward. In **Admin**, create workspaces, create user accounts, and assign accounts to one or more workspaces. New accounts require a password of at least 12 characters. Users can change their password from the account menu; the platform administrator can reset any account password from the CLI:
+
+```bash
+uv run ibk --config ./config.toml reset-password admin@example.com
+```
+
+The platform administrator has no workspace membership and cannot view bookkeeping data. Workspace users can only access clients and financial data in their assigned workspaces. Disable an account or remove a workspace assignment in **Admin** to revoke access.
+
+### Upgrade from 0.3.1 or earlier
+
+This release changes the database schema and does not migrate existing databases. On detecting an incompatible database, IBK saves a timestamped ZIP archive under `<database-dir>/backups/` containing a consistent SQLite snapshot, a manifest, and files from `upload-dir`, then stops without changing the existing database. Keep the archive as a preservation copy; it is not an import or restore mechanism. To start fresh, point both `database-dir` and `upload-dir` at new, empty locations. Do not delete the old database or archive until you have verified that you no longer need them.
 
 ## Running
 
@@ -47,10 +58,13 @@ Multi-architecture images (`linux/amd64` and `linux/arm64`) are published to Git
 
 ```bash
 cp config.docker.example.toml config.toml   # then set api-key, models, etc.
+docker compose run --rm ibk --config /config/config.toml create-admin admin@example.com
 docker compose up -d
 ```
 
-Open http://127.0.0.1:8888. The config is mounted at `/config/config.toml`; the database and uploads live in the `ibk-data` volume. The sample publishes port 8888 on localhost only. Change the image tag in `docker-compose.yml` to run another version.
+Open http://127.0.0.1:8888. The config is mounted at `/config/config.toml`; the database, backups, and uploads live in the `ibk-data` volume. The sample publishes port 8888 on localhost only. For access beyond localhost, put IBK behind an HTTPS reverse proxy. Change the image tag in `docker-compose.yml` to run another version.
+
+When starting with an older database, the first run creates a pre-change archive in `/data/backups/` and exits without modifying the old database. To start fresh while retaining that archive, change `database-dir` to a new directory inside the volume (for example `/data/fresh`) and set `upload-dir` to `/data/fresh/uploads`, then recreate the container.
 
 ## Statement analysis (AI)
 
@@ -73,6 +87,7 @@ database-dir = "/opt/ibk"
 upload-dir = "/opt/ibk/uploads"   # optional, defaults to <database-dir>/uploads
 
 host = "127.0.0.1"
+secure-cookies = false
 port = 8888
 max-upload-mb = 50
 
@@ -86,9 +101,10 @@ ocr-model = "put-vision-model-here"
 
 | Key | Default | Notes |
 |---|---|---|
-| `database-dir` | required | Folder for `ibk.db`. Created on startup. |
+| `database-dir` | required | Folder for `ibk.db` and pre-change archives. Created on startup. |
 | `upload-dir` | `<database-dir>/uploads` | Uploaded statements and IIF files. |
-| `host` | `127.0.0.1` | Use `0.0.0.0` only on a trusted network. |
+| `host` | `127.0.0.1` | Non-loopback binds require `secure-cookies = true`. |
+| `secure-cookies` | `false` | Mark session and CSRF cookies Secure. Set true when using HTTPS; required when binding beyond localhost. |
 | `port` | `8888` | 1 to 65535. |
 | `max-upload-mb` | `50` | Upload size limit. |
 | `openai-compatible` / `anthropic-compatible` | `true` / `false` | Which API style the AI endpoint uses. |
@@ -102,6 +118,14 @@ ocr-model = "put-vision-model-here"
 | `log-file` | `<database-dir>/ibk.log` | Where log lines are written, in addition to the terminal. |
 
 Never commit a real `config.toml`, databases, or uploads. They are git-ignored.
+
+## Accounts and workspaces
+
+- The first platform administrator is bootstrapped with `ibk create-admin EMAIL`. Only one platform administrator is supported. If the administrator password is lost, use `ibk reset-password EMAIL` on the server.
+- Platform administrators manage accounts, workspaces, and memberships, but are deliberately denied access to all bookkeeping routes.
+- Workspace accounts have no data access until assigned. A user can belong to multiple workspaces; clients in all assigned workspaces appear together.
+- Passwords must be at least 12 characters. Sessions expire after 12 hours. Sign out to end a session early.
+- Protect non-local deployments with HTTPS and `secure-cookies = true`. The setting secures authentication cookies; it does not configure TLS.
 
 ## Matching
 

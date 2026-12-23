@@ -7,6 +7,34 @@ from fastapi.testclient import TestClient
 from ibk.app import create_app
 from ibk.config import load_config
 from ibk.db import connect, init_db
+from ibk.services import auth as auth_service
+
+
+def prepare_authenticated_client(client, config_path: Path, *, email="user@example.com", password="temporary-password-123"):
+    config = load_config(config_path)
+    init_db(config.database_path, config.upload_dir)
+    conn = connect(config.database_path)
+    try:
+        workspace_id = auth_service.create_workspace(conn, "Test Workspace")
+        user = auth_service.create_user(conn, email, password)
+        auth_service.add_member(conn, workspace_id, user.id)
+    finally:
+        conn.close()
+    login_page = client.get("/login")
+    assert login_page.status_code == 200
+    response = client.post(
+        "/login",
+        data={
+            "email": email,
+            "password": password,
+            "next": "/",
+            "csrf_token": client.cookies["ibk_login_csrf"],
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    client.headers["X-CSRF-Token"] = client.cookies["ibk_csrf"]
+    return workspace_id, user.id
 
 
 @pytest.fixture
@@ -24,6 +52,7 @@ def ibk_client(write_config, tmp_path: Path):
     path = write_config(f'[general]\ndatabase-dir = "{tmp_path / "data"}"\n')
     app = create_app(load_config(path))
     with TestClient(app) as client:
+        prepare_authenticated_client(client, path)
         yield client
 
 
@@ -32,6 +61,7 @@ def db(tmp_path: Path) -> sqlite3.Connection:
     path = tmp_path / "service.db"
     init_db(path)
     conn = connect(path)
+    auth_service.create_workspace(conn, "Test Workspace")
     yield conn
     conn.close()
 
@@ -83,6 +113,7 @@ def ai_client(write_config, tmp_path: Path, fake_extractor):
     path = write_config(f'[general]\ndatabase-dir = "{tmp_path / "data"}"\n')
     app = create_app(load_config(path), extractor=fake_extractor, inline_worker=True)
     with TestClient(app) as client:
+        prepare_authenticated_client(client, path)
         yield client
 
 

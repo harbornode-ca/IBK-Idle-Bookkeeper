@@ -1,15 +1,107 @@
--- Current IBK database schema. This file is applied on startup and is
--- idempotent; there is no migration history or version tracking.
+-- Current base schema. Existing databases from earlier releases are archived
+-- and rejected; this schema is only installed into a fresh database.
+
+CREATE TABLE IF NOT EXISTS app_meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+INSERT OR IGNORE INTO app_meta (key, value) VALUES ('schema_version', '2');
+
+CREATE TABLE IF NOT EXISTS users (
+    id               INTEGER PRIMARY KEY,
+    email            TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash    TEXT NOT NULL,
+    is_platform_admin INTEGER NOT NULL DEFAULT 0 CHECK (is_platform_admin IN (0, 1)),
+    active           INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+    created_at       TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at       TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS single_platform_admin
+    ON users (is_platform_admin) WHERE is_platform_admin = 1;
+
+CREATE TABLE IF NOT EXISTS workspaces (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS workspace_memberships (
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    workspace_id INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (user_id, workspace_id)
+);
+
+CREATE INDEX IF NOT EXISTS workspace_memberships_workspace ON workspace_memberships (workspace_id, user_id);
+
+CREATE TRIGGER IF NOT EXISTS prevent_admin_workspace_membership
+BEFORE INSERT ON workspace_memberships
+WHEN (SELECT is_platform_admin FROM users WHERE id = NEW.user_id) = 1
+BEGIN
+    SELECT RAISE(ABORT, 'platform admins cannot be workspace members');
+END;
+
+CREATE TRIGGER IF NOT EXISTS prevent_admin_workspace_membership_update
+BEFORE UPDATE OF user_id ON workspace_memberships
+WHEN (SELECT is_platform_admin FROM users WHERE id = NEW.user_id) = 1
+BEGIN
+    SELECT RAISE(ABORT, 'platform admins cannot be workspace members');
+END;
+
+CREATE TRIGGER IF NOT EXISTS prevent_promoting_workspace_member
+BEFORE UPDATE OF is_platform_admin ON users
+WHEN NEW.is_platform_admin = 1
+ AND EXISTS (SELECT 1 FROM workspace_memberships WHERE user_id = NEW.id)
+BEGIN
+    SELECT RAISE(ABORT, 'workspace members cannot be platform admins');
+END;
+
+CREATE TABLE IF NOT EXISTS auth_sessions (
+    token_hash  TEXT PRIMARY KEY,
+    csrf_hash   TEXT NOT NULL,
+    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at  TEXT NOT NULL,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS auth_sessions_user ON auth_sessions (user_id);
+CREATE INDEX IF NOT EXISTS auth_sessions_expiry ON auth_sessions (expires_at);
+
+CREATE TABLE IF NOT EXISTS auth_login_attempts (
+    id          INTEGER PRIMARY KEY,
+    email_hash  TEXT NOT NULL,
+    ip_hash     TEXT NOT NULL,
+    attempted_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS auth_login_attempts_window
+    ON auth_login_attempts (attempted_at, email_hash, ip_hash);
+
+CREATE TABLE IF NOT EXISTS admin_audit_log (
+    id             INTEGER PRIMARY KEY,
+    actor_user_id  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    action         TEXT NOT NULL,
+    target_type    TEXT NOT NULL,
+    target_id      INTEGER,
+    details        TEXT NOT NULL DEFAULT '',
+    created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
 
 CREATE TABLE IF NOT EXISTS clients (
     id              INTEGER PRIMARY KEY,
-    name            TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    workspace_id    INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    name            TEXT NOT NULL COLLATE NOCASE,
     status          TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'archived')),
     created_at      TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at      TEXT NOT NULL DEFAULT (datetime('now')),
     iif_date_format TEXT NOT NULL DEFAULT 'YYYY-MM-DD'
-                    CHECK (iif_date_format IN ('YYYY-MM-DD', 'MM/DD/YYYY', 'DD/MM/YYYY'))
+                    CHECK (iif_date_format IN ('YYYY-MM-DD', 'MM/DD/YYYY', 'DD/MM/YYYY')),
+    UNIQUE (workspace_id, name)
 );
+
+CREATE INDEX IF NOT EXISTS clients_workspace_status ON clients (workspace_id, status);
 
 CREATE TABLE IF NOT EXISTS qb_imports (
     id           INTEGER PRIMARY KEY,

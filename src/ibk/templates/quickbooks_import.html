@@ -10,6 +10,7 @@
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 
   <form method="post" action="/clients/{{ client.id }}/quickbooks/import" enctype="multipart/form-data" class="upload-form">
+    <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
     <div class="dropzone" data-dropzone>
       <p>Drop an IIF file here, or</p>
       <label class="button">Choose File

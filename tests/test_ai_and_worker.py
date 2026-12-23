@@ -36,6 +36,9 @@ def test_threaded_worker_analyses_in_background(write_config, tmp_path):
     path = write_config(f'[general]\ndatabase-dir = "{tmp_path / "data"}"\n')
     app = create_app(load_config(path), extractor=FakeExtractor(STATEMENT_PAYLOAD), inline_worker=False)
     with TestClient(app) as client:
+        from conftest import prepare_authenticated_client
+
+        prepare_authenticated_client(client, path)
         response = client.post("/clients", data={"name": "Threaded", "show_archived": "0"})
         cid = re.search(r'href="/clients/(\d+)">Threaded</a>', response.text).group(1)
         location = client.post(f"/clients/{cid}/quickbooks/import", data={"reference": "L"},

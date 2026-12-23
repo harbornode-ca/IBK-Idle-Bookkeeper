@@ -113,6 +113,16 @@ textarea:focus-visible {
   letter-spacing: -0.025em;
   color: var(--ink);
 }
+.account-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.account-nav form { margin: 0; }
+.account-nav button { padding: 0.4rem 0.7rem; }
 
 .content {
   max-width: 1120px;
@@ -147,6 +157,42 @@ h3 { font-size: 1.05rem; margin: 0 0 0.55rem; }
   margin-bottom: 1.1rem;
   box-shadow: var(--shadow-card);
   backdrop-filter: blur(14px);
+}
+.auth-panel { width: min(460px, 100%); margin: 5vh auto; }
+.auth-panel h1 { font-size: 1.8rem; }
+.auth-form { display: grid; gap: 0.9rem; margin-top: 1.2rem; }
+.auth-form button { justify-self: start; }
+.admin-workspace {
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+}
+.admin-workspace:first-of-type { border-top: 0; }
+.admin-workspace .page-header { margin-bottom: 0.8rem; }
+.admin-workspace .page-header h3 { margin: 0; }
+.admin-members {
+  display: grid;
+  gap: 0.4rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.85rem 0 0;
+}
+.admin-members li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.admin-members form { margin: 0; }
+.admin-password-form { display: grid; gap: 0.35rem; min-width: 190px; }
+.admin-password-form input[type="password"] {
+  min-width: 0;
+  width: 100%;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font: inherit;
 }
 
 .page-header {
@@ -771,6 +817,8 @@ button:disabled {
 
 @media (max-width: 720px) {
   .app-header { padding: 0.75rem 1rem; }
+  .account-nav { gap: 0.5rem; }
+  .account-nav > span { display: none; }
   .content { margin: 1.35rem auto; padding: 0 1rem; }
   .panel { padding: 1.15rem 1.15rem; border-radius: 20px; }
   .review-actions-form { align-items: flex-start; flex-direction: column; gap: 0.55rem; }

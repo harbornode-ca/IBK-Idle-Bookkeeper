@@ -1,6 +1,9 @@
 import sqlite3
+import zipfile
 
-from ibk.db import SCHEMA_PATH, connect, init_db
+import pytest
+
+from ibk.db import IncompatibleDatabaseError, connect, init_db
 
 
 def test_init_db_creates_current_schema_and_is_idempotent(tmp_path):
@@ -12,6 +15,12 @@ def test_init_db_creates_current_schema_and_is_idempotent(tmp_path):
     tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     conn.close()
     assert {
+        "app_meta",
+        "users",
+        "workspaces",
+        "workspace_memberships",
+        "auth_sessions",
+        "admin_audit_log",
         "clients",
         "qb_imports",
         "qb_list_items",
@@ -44,49 +53,49 @@ def test_schema_contains_only_current_columns(tmp_path):
     assert "default_payment_method" not in item_cols
 
 
-def test_init_db_upgrades_old_transactions_and_preserves_reviewed_rows(tmp_path):
+def test_init_db_archives_and_rejects_old_database_without_migrating(tmp_path):
     db = tmp_path / "old.db"
-    old_schema = SCHEMA_PATH.read_text(encoding="utf-8").replace(
-        "    auto_fields      TEXT NOT NULL DEFAULT '{}',\n"
-        "    confirmed        INTEGER NOT NULL DEFAULT 0 CHECK (confirmed IN (0, 1))\n",
-        "    auto_fields      TEXT NOT NULL DEFAULT '{}'\n",
-    )
+    uploads = tmp_path / "uploads"
+    uploads.mkdir()
+    (uploads / "statement.pdf").write_bytes(b"old statement")
     conn = sqlite3.connect(db)
-    conn.executescript(old_schema)
+    conn.execute("CREATE TABLE clients (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
     conn.execute("INSERT INTO clients (name) VALUES ('Old Client')")
-    client_id = conn.execute("SELECT id FROM clients").fetchone()[0]
-    for reference, status in (("Reviewed", "reviewed"), ("Analyzed", "analyzed")):
-        conn.execute(
-            "INSERT INTO statements (client_id, reference, file_name, stored_path, account_name, account_kind, status) "
-            "VALUES (?, ?, 'statement.pdf', '/tmp/statement.pdf', 'Chequing', 'bank', ?)",
-            (client_id, reference, status),
-        )
-        statement_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
-        conn.execute(
-            "INSERT INTO statement_transactions (statement_id, position, txn_type) VALUES (?, 1, 'expense')",
-            (statement_id,),
-        )
     conn.commit()
     conn.close()
 
-    init_db(db)
+    with pytest.raises(IncompatibleDatabaseError, match="existing data is not migrated"):
+        init_db(db, uploads)
+    with pytest.raises(IncompatibleDatabaseError, match="existing data is not migrated"):
+        init_db(db, uploads)
 
-    conn = connect(db)
-    states = conn.execute(
-        "SELECT s.status, t.confirmed FROM statement_transactions t "
-        "JOIN statements s ON s.id = t.statement_id ORDER BY s.id"
-    ).fetchall()
+    conn = sqlite3.connect(db)
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(clients)")}
+    client_name = conn.execute("SELECT name FROM clients").fetchone()[0]
     conn.close()
-    assert [(row["status"], row["confirmed"]) for row in states] == [("reviewed", 1), ("analyzed", 0)]
+    assert "workspace_id" not in columns
+    assert client_name == "Old Client"
+
+    archives = list((tmp_path / "backups").glob("ibk-pre-workspaces-*.zip"))
+    assert len(archives) == 1
+    with zipfile.ZipFile(archives[0]) as archive:
+        assert "database/ibk.db" in archive.namelist()
+        assert "uploads/statement.pdf" in archive.namelist()
+        assert b"old statement" == archive.read("uploads/statement.pdf")
+        snapshot = tmp_path / "snapshot.db"
+        snapshot.write_bytes(archive.read("database/ibk.db"))
+        with sqlite3.connect(snapshot) as backup_conn:
+            assert backup_conn.execute("SELECT name FROM clients").fetchone()[0] == "Old Client"
 
 
 def test_clients_name_is_unique_case_insensitive(tmp_path):
     db = tmp_path / "ibk.db"
     init_db(db)
     conn = sqlite3.connect(db)
-    conn.execute("INSERT INTO clients (name) VALUES ('Sample Name')")
+    workspace_id = conn.execute("INSERT INTO workspaces (name) VALUES ('Workspace')").lastrowid
+    conn.execute("INSERT INTO clients (workspace_id, name) VALUES (?, 'Sample Name')", (workspace_id,))
     try:
-        conn.execute("INSERT INTO clients (name) VALUES ('sample name')")
+        conn.execute("INSERT INTO clients (workspace_id, name) VALUES (?, 'sample name')", (workspace_id,))
         raised = False
     except sqlite3.IntegrityError:
         raised = True

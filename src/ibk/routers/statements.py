@@ -9,14 +9,21 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from ibk.deps import get_db
+from ibk.deps import get_db, require_client_access, require_csrf, require_workspace_user
 from ibk.services import clients as client_service
 from ibk.services import qb_settings, statements as service
 from ibk.services.statements import StatementError
 from ibk.services.transactions import Lists
 from ibk.templating import templates
 
-router = APIRouter(prefix="/clients/{client_id}")
+router = APIRouter(
+    prefix="/clients/{client_id}",
+    dependencies=[
+        Depends(require_workspace_user),
+        Depends(require_client_access),
+        Depends(require_csrf),
+    ],
+)
 MB = 1024 * 1024
 log = logging.getLogger("ibk.statements")
 

@@ -13,6 +13,7 @@
   <p class="notice warning">No active bank or credit accounts yet. <a href="/clients/{{ client.id }}/quickbooks/import">Import the QuickBooks lists</a> or activate an account in Settings first.</p>
   {% else %}
   <form method="post" action="/clients/{{ client.id }}/statements/upload" enctype="multipart/form-data" class="upload-form">
+    <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
     <label class="field">Account
       <select name="account" required>
         <option value="">Choose an account…</option>

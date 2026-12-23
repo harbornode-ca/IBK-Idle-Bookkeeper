@@ -5,14 +5,21 @@ import sqlite3
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from ibk.deps import get_db
+from ibk.deps import get_db, require_client_access, require_csrf, require_workspace_user
 from ibk.services import clients as client_service
 from ibk.services import keywords, qb_settings, transactions
 from ibk.services.keywords import KeywordError
 from ibk.services.qb_settings import SettingsError
 from ibk.templating import templates
 
-router = APIRouter(prefix="/clients/{client_id}")
+router = APIRouter(
+    prefix="/clients/{client_id}",
+    dependencies=[
+        Depends(require_workspace_user),
+        Depends(require_client_access),
+        Depends(require_csrf),
+    ],
+)
 
 DATE_FORMATS = ("YYYY-MM-DD", "MM/DD/YYYY", "DD/MM/YYYY")
 

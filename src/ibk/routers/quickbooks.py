@@ -5,13 +5,20 @@ import sqlite3
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from ibk.deps import get_db
+from ibk.deps import get_db, require_client_access, require_csrf, require_workspace_user
 from ibk.services import clients as client_service
 from ibk.services import qb_imports
 from ibk.services.qb_imports import QbImportError
 from ibk.templating import templates
 
-router = APIRouter(prefix="/clients/{client_id}/quickbooks")
+router = APIRouter(
+    prefix="/clients/{client_id}/quickbooks",
+    dependencies=[
+        Depends(require_workspace_user),
+        Depends(require_client_access),
+        Depends(require_csrf),
+    ],
+)
 
 MB = 1024 * 1024
 

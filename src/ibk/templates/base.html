@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token|default(request.cookies.get('ibk_csrf', '')) }}">
   <title>{% block title %}IBK{% endblock %} - Idle Bookkeeper</title>
   <link rel="icon" type="image/png" href="{{ url_for('static', path='favicon.png') }}?v={{ static_version }}">
   <link rel="preload" href="{{ url_for('static', path='fonts/Manrope-Variable.ttf') }}" as="font" type="font/ttf" crossorigin>
@@ -16,6 +17,16 @@
       <img class="brand-logo" src="{{ url_for('static', path='favicon.png') }}" alt="">
       <span>Idle Bookkeeper</span>
     </a>
+    {% if request.state.user %}
+    <nav class="account-nav" aria-label="Account">
+      <span>{{ request.state.user.email }}</span>
+      {% if request.state.user.is_platform_admin %}<a href="/admin">Admin</a>{% else %}<a href="/account/password">Password</a>{% endif %}
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
+        <button type="submit">Sign out</button>
+      </form>
+    </nav>
+    {% endif %}
   </header>
   <main class="content">
     {% block content %}{% endblock %}

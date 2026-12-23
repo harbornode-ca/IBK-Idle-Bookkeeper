@@ -10,6 +10,7 @@
   <h2>IIF export date format</h2>
   <p class="muted small">Match the date format your QuickBooks file uses. The default is YYYY-MM-DD.</p>
   <form method="post" action="/clients/{{ client.id }}/statement-settings/date-format" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
     <label class="field">Format
       <select name="iif_date_format">
         {% for option in date_formats %}<option value="{{ option }}"{% if option == date_format %} selected{% endif %}>{{ option }}</option>{% endfor %}
@@ -29,6 +30,7 @@
     <li>
       <span>{{ word }}</span>
       <form method="post" action="/clients/{{ client.id }}/statement-settings/keywords/{{ keyword_id }}/delete" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
         <button type="submit" class="link-button">Remove</button>
       </form>
     </li>
@@ -38,6 +40,7 @@
   <p class="muted small">No keywords.</p>
   {% endif %}
   <form method="post" action="/clients/{{ client.id }}/statement-settings/keywords" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
     <input type="hidden" name="list_name" value="{{ list.name }}">
     <label class="field">Add keyword
       <input type="text" name="keyword" maxlength="40">

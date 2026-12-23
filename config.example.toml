@@ -1,9 +1,10 @@
 [general]
 database-dir = "/opt/ibk"
 upload-dir = "/opt/ibk/uploads"
-# Can specify 0.0.0.0 or a specific IP.
-# BE AWARE - No security has been implemented. Do not open to the public web.
+# Keep on loopback unless deployed behind HTTPS.
 host = "127.0.0.1"
+# Set true when HTTPS terminates at the app or a trusted reverse proxy.
+secure-cookies = false
 port = 8888
 max-upload-mb = 50
 # Can specify any compatible OpenAI or Anthropic endpoint

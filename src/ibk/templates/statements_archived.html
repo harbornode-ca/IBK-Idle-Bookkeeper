@@ -19,6 +19,7 @@
           <td><span class="badge badge-archived">{{ item.status|capitalize }}</span></td>
           <td class="actions">
             <form method="post" action="/clients/{{ client.id }}/statements/{{ item.id }}/restore" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
               <button type="submit">Restore</button>
             </form>
           </td>

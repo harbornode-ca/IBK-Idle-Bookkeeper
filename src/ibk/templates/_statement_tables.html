@@ -6,13 +6,13 @@
     <a class="button" href="/clients/{{ client.id }}/statements/{{ item.id }}/export">Export</a>
   {% endif %}
   {% if item.status == 'failed' %}
-    <form method="post" action="/clients/{{ client.id }}/statements/{{ item.id }}/retry" class="inline"><button type="submit">Retry</button></form>
+    <form method="post" action="/clients/{{ client.id }}/statements/{{ item.id }}/retry" class="inline"><input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}"><button type="submit">Retry</button></form>
   {% endif %}
   {% if item.status in ('pending', 'processing', 'failed') %}
-    <form method="post" action="/clients/{{ client.id }}/statements/{{ item.id }}/cancel" class="inline"><button type="submit">Cancel</button></form>
+    <form method="post" action="/clients/{{ client.id }}/statements/{{ item.id }}/cancel" class="inline"><input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}"><button type="submit">Cancel</button></form>
   {% endif %}
   {% if item.status not in ('pending', 'processing') %}
-    <form method="post" action="/clients/{{ client.id }}/statements/{{ item.id }}/archive" class="inline"><button type="submit">Archive</button></form>
+    <form method="post" action="/clients/{{ client.id }}/statements/{{ item.id }}/archive" class="inline"><input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}"><button type="submit">Archive</button></form>
   {% endif %}
 {%- endmacro %}
 <div id="statement-tables"{% if polling %} data-statements-poll="/clients/{{ client.id }}/statements/tables"{% endif %}>

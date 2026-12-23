@@ -2,6 +2,13 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 
+## 0.4.0 - Authentication and workspaces
+
+- **Accounts:** password-based sign-in, 12-hour server-side sessions, CSRF protection, password changes, login throttling, and CLI commands to create the first platform administrator or reset a password.
+- **Workspaces:** platform administrators create accounts and workspaces, then assign accounts to one or more workspaces. Admins cannot access bookkeeping data; workspace membership scopes client lists and all client-specific routes.
+- **Fresh schema:** old databases are not migrated. An incompatible database is preserved with a timestamped archive containing a consistent SQLite snapshot and uploaded files before startup stops. Use new, empty database and upload directories to start fresh.
+- **Security:** non-loopback binds require secure cookies; use HTTPS for remote access.
+
 ## 0.3.1 - Review defaults and brand refresh
 
 - **Review focus:** confirmed transactions are hidden by default on the review page; the Show Completed toggle reveals them when needed.
@@ -13,7 +20,7 @@ Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 - **Per-transaction review:** save and confirm transactions individually or in groups. A statement can be completed only after every transaction is confirmed; existing reviewed and completed statements retain their confirmed state after upgrade.
 - **Improved matching:** remember confirmed transaction types, reuse prior cheque details, and apply matching history to similar descriptions across statements.
 - **Transfer directions:** Sending and Receiving are isolated per transaction and remain saved when confirming multiple transfers.
-- **Roadmap:** authentication and global settings remain planned for 0.4.0.
+- **Roadmap:** authentication and workspaces were subsequently delivered in 0.4.0. Global settings remain unimplemented.
 
 ## 0.2.1 - Cirrus interface
 

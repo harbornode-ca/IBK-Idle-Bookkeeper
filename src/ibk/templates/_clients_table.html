@@ -6,6 +6,7 @@
       <table class="data-table">
         <thead>
           <tr>
+            <th>Workspace</th>
             <th>Name</th>
             <th>Status</th>
             <th class="actions-col"><span class="sr-only">Actions</span></th>
@@ -14,6 +15,7 @@
         <tbody>
           {% for client in clients %}
           <tr>
+            <td>{{ client.workspace_name }}</td>
             <td><a href="/clients/{{ client.id }}">{{ client.name }}</a></td>
             <td>
               {% if client.is_archived %}

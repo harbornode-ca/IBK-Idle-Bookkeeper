@@ -7,21 +7,24 @@ from typing import Any
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 
-from ibk.deps import get_db
+from ibk.deps import get_db, require_client_access, require_csrf, require_workspace_user
+from ibk.services import auth as auth_service
 from ibk.services import clients as service
 from ibk.services import qb_imports, statements
 from ibk.services.clients import Client, ClientError, ClientNotFound
 from ibk.templating import templates
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_workspace_user), Depends(require_csrf)])
 PREP_FILE = Path(__file__).resolve().parents[3] / "QuickBooks-Prep.IIF"
 
 
-def _table_context(conn: sqlite3.Connection, show_archived: bool) -> dict[str, Any]:
+def _table_context(conn: sqlite3.Connection, show_archived: bool, user_id: int) -> dict[str, Any]:
+    workspace_ids = auth_service.workspace_ids(conn, user_id)
     return {
-        "clients": service.list_clients(conn, show_archived),
+        "clients": service.list_clients(conn, show_archived, workspace_ids),
         "show_archived": show_archived,
-        "archived_count": service.archived_count(conn),
+        "archived_count": service.archived_count(conn, workspace_ids),
+        "workspaces": auth_service.workspaces_for_user(conn, user_id),
     }
 
 
@@ -45,7 +48,7 @@ def _form_error(request: Request, context: dict[str, Any], message: str) -> HTML
 @router.get("/", response_class=HTMLResponse)
 def clients_page(request: Request, show_archived: bool = False, conn: sqlite3.Connection = Depends(get_db)):
     return templates.TemplateResponse(
-        request, "clients_list.html", _table_context(conn, show_archived)
+        request, "clients_list.html", _table_context(conn, show_archived, request.state.user["id"])
     )
 
 
@@ -63,13 +66,23 @@ def quickbooks_prep_iif():
 @router.get("/clients/table", response_class=HTMLResponse)
 def clients_table(request: Request, show_archived: bool = False, conn: sqlite3.Connection = Depends(get_db)):
     return templates.TemplateResponse(
-        request, "_clients_table.html", _table_context(conn, show_archived)
+        request, "_clients_table.html", _table_context(conn, show_archived, request.state.user["id"])
     )
 
 
 @router.get("/clients/new", response_class=HTMLResponse)
-def new_client_form(request: Request, show_archived: bool = False):
-    context = {"mode": "add", "name": "", "error": None, "show_archived": show_archived}
+def new_client_form(
+    request: Request,
+    show_archived: bool = False,
+    conn: sqlite3.Connection = Depends(get_db),
+):
+    context = {
+        "mode": "add",
+        "name": "",
+        "error": None,
+        "show_archived": show_archived,
+        "workspaces": auth_service.workspaces_for_user(conn, request.state.user["id"]),
+    }
     return templates.TemplateResponse(request, "_client_form.html", context)
 
 
@@ -78,15 +91,26 @@ def create_client(
     request: Request,
     name: str = Form(""),
     show_archived: bool = Form(False),
+    workspace_id: int = Form(0),
     conn: sqlite3.Connection = Depends(get_db),
 ):
+    workspace_ids = auth_service.workspace_ids(conn, request.state.user["id"])
+    if not workspace_id and len(workspace_ids) == 1:
+        workspace_id = workspace_ids[0]
+    if workspace_id not in workspace_ids:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
     try:
-        service.create_client(conn, name)
+        service.create_client(conn, name, workspace_id)
     except ClientError as exc:
-        context = {"mode": "add", "name": name, "show_archived": show_archived}
+        context = {
+            "mode": "add",
+            "name": name,
+            "show_archived": show_archived,
+            "workspaces": auth_service.workspaces_for_user(conn, request.state.user["id"]),
+        }
         return _form_error(request, context, str(exc))
     return templates.TemplateResponse(
-        request, "_clients_refresh.html", _table_context(conn, show_archived)
+        request, "_clients_refresh.html", _table_context(conn, show_archived, request.state.user["id"])
     )
 
 
@@ -96,6 +120,7 @@ def archive_client(
     client_id: int,
     show_archived: bool = Form(False),
     conn: sqlite3.Connection = Depends(get_db),
+    _: None = Depends(require_client_access),
 ):
     return _set_status(request, conn, client_id, "archived", show_archived)
 
@@ -106,6 +131,7 @@ def activate_client(
     client_id: int,
     show_archived: bool = Form(False),
     conn: sqlite3.Connection = Depends(get_db),
+    _: None = Depends(require_client_access),
 ):
     return _set_status(request, conn, client_id, "active", show_archived)
 
@@ -114,12 +140,17 @@ def _set_status(request: Request, conn: sqlite3.Connection, client_id: int, stat
     _get_client_or_404(conn, client_id)
     service.set_status(conn, client_id, status)
     return templates.TemplateResponse(
-        request, "_clients_table.html", _table_context(conn, show_archived)
+        request, "_clients_table.html", _table_context(conn, show_archived, request.state.user["id"])
     )
 
 
 @router.get("/clients/{client_id}/rename", response_class=HTMLResponse)
-def rename_form(request: Request, client_id: int, conn: sqlite3.Connection = Depends(get_db)):
+def rename_form(
+    request: Request,
+    client_id: int,
+    conn: sqlite3.Connection = Depends(get_db),
+    _: None = Depends(require_client_access),
+):
     client = _get_client_or_404(conn, client_id)
     context = {"mode": "rename", "client_id": client.id, "name": client.name, "error": None, "show_archived": False}
     return templates.TemplateResponse(request, "_client_form.html", context)
@@ -131,6 +162,7 @@ def rename_client(
     client_id: int,
     name: str = Form(""),
     conn: sqlite3.Connection = Depends(get_db),
+    _: None = Depends(require_client_access),
 ):
     _get_client_or_404(conn, client_id)
     try:
@@ -142,7 +174,12 @@ def rename_client(
 
 
 @router.get("/clients/{client_id}", response_class=HTMLResponse)
-def client_page(request: Request, client_id: int, conn: sqlite3.Connection = Depends(get_db)):
+def client_page(
+    request: Request,
+    client_id: int,
+    conn: sqlite3.Connection = Depends(get_db),
+    _: None = Depends(require_client_access),
+):
     client = _get_client_or_404(conn, client_id)
     context = {
         "client": client,

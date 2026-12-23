@@ -27,6 +27,7 @@ class Config:
     input_price_per_million: float = 0.0
     output_price_per_million: float = 0.0
     log_file: Path | None = None
+    secure_cookies: bool = False
     decision_model: str = ""
     match_threshold: int = 85
     matching_method: str = "decision"
@@ -63,6 +64,7 @@ DEFAULTS = {
     "input-price-per-million": 0.0,
     "output-price-per-million": 0.0,
     "log-file": "",
+    "secure-cookies": False,
     "decision-model": "",
     "match-threshold": 85,
     "matching-method": "decision",
@@ -101,9 +103,12 @@ def load_config(path: Path) -> Config:
     max_upload = values["max-upload-mb"]
     if not isinstance(max_upload, int) or max_upload < 1:
         raise ConfigError("max-upload-mb must be a positive integer")
-    for key in ("openai-compatible", "anthropic-compatible"):
+    for key in ("openai-compatible", "anthropic-compatible", "secure-cookies"):
         if not isinstance(values[key], bool):
             raise ConfigError(f"{key} must be true or false")
+    host = str(values["host"])
+    if host not in ("127.0.0.1", "localhost", "::1") and not values["secure-cookies"]:
+        raise ConfigError("secure-cookies must be true when binding beyond localhost.")
     for key in ("input-price-per-million", "output-price-per-million"):
         value = values[key]
         if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
@@ -123,7 +128,7 @@ def load_config(path: Path) -> Config:
     return Config(
         database_dir=database_dir,
         upload_dir=upload_dir,
-        host=str(values["host"]),
+        host=host,
         port=port,
         max_upload_mb=max_upload,
         openai_compatible=values["openai-compatible"],
@@ -134,6 +139,7 @@ def load_config(path: Path) -> Config:
         input_price_per_million=float(values["input-price-per-million"]),
         output_price_per_million=float(values["output-price-per-million"]),
         log_file=Path(log_value).expanduser() if log_value else None,
+        secure_cookies=values["secure-cookies"],
         decision_model=str(values["decision-model"]),
         match_threshold=threshold,
         matching_method=matching_method,

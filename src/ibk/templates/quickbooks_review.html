@@ -7,9 +7,11 @@
   {% if pending %}
   <div class="actions">
     <form method="post" action="/clients/{{ client.id }}/quickbooks/imports/{{ review.id }}/discard">
+      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
       <button type="submit">Discard</button>
     </form>
     <form method="post" action="/clients/{{ client.id }}/quickbooks/imports/{{ review.id }}/apply">
+      <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
       <button type="submit" class="primary">Apply Import</button>
     </form>
   </div>

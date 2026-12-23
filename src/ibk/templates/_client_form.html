@@ -1,12 +1,23 @@
 <form class="dialog-form"
       {% if mode == 'add' %}hx-post="/clients"{% else %}hx-post="/clients/{{ client_id }}/rename"{% endif %}
       hx-target="{{ '#clients-table' if mode == 'add' else '#dialog' }}" hx-swap="outerHTML">
+  <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
   <h2>{{ 'Add Client' if mode == 'add' else 'Rename Client' }}</h2>
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   <label>
     Client name
     <input type="text" name="name" value="{{ name }}" maxlength="120" required autofocus>
   </label>
+  {% if mode == 'add' %}
+  <label>
+    Workspace
+    <select name="workspace_id" required>
+      {% for workspace in workspaces %}
+      <option value="{{ workspace.id }}">{{ workspace.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
   <input type="hidden" name="show_archived" value="{{ '1' if show_archived else '0' }}">
   <div class="dialog-actions">
     <button type="button" data-close-dialog>Cancel</button>

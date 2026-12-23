@@ -5,6 +5,11 @@ document.addEventListener("htmx:afterSwap", (event) => {
   }
 });
 
+document.addEventListener("htmx:configRequest", (event) => {
+  const token = document.querySelector('meta[name="csrf-token"]')?.content;
+  if (token) event.detail.headers["X-CSRF-Token"] = token;
+});
+
 document.addEventListener("click", (event) => {
   const closer = event.target.closest("[data-close-dialog]");
   if (closer) {
@@ -157,7 +162,12 @@ async function saveVendorDefault(prompt) {
     action: "save_vendor_default", vendor: prompt.vendor, field: prompt.field, value: prompt.value, rows: [],
   }));
   try {
-    const response = await fetch(form.action, { method: "POST", body });
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+    const response = await fetch(form.action, {
+      method: "POST",
+      body,
+      headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
+    });
     const payload = await response.json();
     const map = loadVendorDefaultsMap();
     if (payload.defaults && payload.vendor) {

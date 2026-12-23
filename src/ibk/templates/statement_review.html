@@ -28,6 +28,7 @@
 
 <div class="save-bar">
   <form id="review-actions" class="review-actions-form" method="post" action="/clients/{{ client.id }}/statements/{{ statement.id }}/review-actions">
+    <input type="hidden" name="csrf_token" value="{{ request.cookies.get('ibk_csrf', '') }}">
     <div class="toolbar-main">
       <button type="button" data-action="recheck"><span data-idle-label>Refresh Matches</span><span data-busy-label hidden>Updating…</span></button>
       <button type="button" id="sort-transactions" data-sort="date" aria-pressed="true">Sort by Date</button>
