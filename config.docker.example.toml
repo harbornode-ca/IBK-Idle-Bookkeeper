@@ -1,8 +1,9 @@
 [general]
 database-dir = "/data"
 upload-dir = "/data/uploads"
-# The container listens on all interfaces; publish it on localhost only unless
-# the machine is on a trusted network. No authentication is implemented.
+# The container listens on all interfaces and the sample Compose file publishes
+# port 8888 on all interfaces. Only use this on a trusted network: no
+# authentication is implemented in this release line.
 host = "0.0.0.0"
 port = 8888
 max-upload-mb = 50

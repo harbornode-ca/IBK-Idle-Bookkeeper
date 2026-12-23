@@ -2,6 +2,10 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 
+## Unreleased
+
+- **Docker Compose:** the sample now publishes `8888:8888` directly without a host address, and the container health check was removed. This release line has no authentication; only run it on a trusted network.
+
 ## 0.3.1 - Review defaults and brand refresh
 
 - **Review focus:** confirmed transactions are hidden by default on the review page; the Show Completed toggle reveals them when needed.

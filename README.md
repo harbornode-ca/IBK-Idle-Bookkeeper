@@ -2,7 +2,7 @@
 
 IBK helps a bookkeeper turn bank and credit card statements into QuickBooks Desktop 2024 IIF imports. It keeps the QuickBooks lists (accounts, customers, vendors, payment methods, tax codes) up to date, reviews each statement's transactions, and exports bills, payments, and transfers as IIF files.
 
-> **Security:** there is no login yet. Keep `host` on `127.0.0.1` unless the machine is on a trusted network. Do not expose IBK to the public internet.
+> **Security:** there is no login in this release line. Only run IBK on a trusted network; do not expose it to the public internet.
 
 ## Status
 
@@ -50,7 +50,7 @@ cp config.docker.example.toml config.toml   # then set api-key, models, etc.
 docker compose up -d
 ```
 
-Open http://127.0.0.1:8888. The config is mounted at `/config/config.toml`; the database and uploads live in the `ibk-data` volume. The sample publishes port 8888 on localhost only. Change the image tag in `docker-compose.yml` to run another version.
+Open http://127.0.0.1:8888. The config is mounted at `/config/config.toml`; the database and uploads live in the `ibk-data` volume. The sample publishes port 8888 on all interfaces, so only use it on a trusted network. Change the image tag in `docker-compose.yml` to run another version.
 
 ## Statement analysis (AI)
 
