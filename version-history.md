@@ -2,7 +2,7 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 
-## Unreleased
+## 0.3.2 - Simplified Docker Compose
 
 - **Docker Compose:** the sample now publishes `8888:8888` directly without a host address, and the container health check was removed. This release line has no authentication; only run it on a trusted network.
 

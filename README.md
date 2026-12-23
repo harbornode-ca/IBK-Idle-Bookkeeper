@@ -6,7 +6,7 @@ IBK helps a bookkeeper turn bank and credit card statements into QuickBooks Desk
 
 ## Status
 
-Version 0.3.1 covers the full workflow with per-transaction review and a refreshed, logo-led interface:
+Version 0.3.2 simplifies the Docker Compose sample (direct `8888:8888` port mapping, no health check) for trusted-network use. The 0.3.1 workflow (per-transaction review and a refreshed, logo-led interface) is unchanged; this release line has no authentication.
 
 1. Create a client and import the QuickBooks lists (IIF). Review the differences before applying.
 2. Adjust the lists in QuickBooks Settings and set the statement settings (IIF date format, keywords).
