@@ -82,3 +82,8 @@ def test_refund_hints_classify_as_expense_refunds():
     assert credit.txn_type == "expense" and credit.flags == []
     review = transactions.classify("bank", -80, "STORE REFUND", lists)
     assert review.txn_type == "expense" and "Check" in review.flags[0]
+
+
+def test_match_text_includes_cheque_details():
+    assert transactions.match_text("CHQ 2211", "Hydro One", "2211") == "CHQ 2211 Hydro One CHEQUE 2211"
+    assert transactions.match_text("POS STORE 55") == "POS STORE 55"

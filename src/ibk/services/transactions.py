@@ -26,6 +26,15 @@ TYPE_LABELS = {
     "transfer": "Transfer/Payment",
 }
 
+# Fields each type owns. Changing a row's type clears the fields the new type does not use.
+TYPE_FIELDS = {
+    "expense": ("vendor", "expense_account", "tax_code"),
+    "customer_payment": ("customer",),
+    "deposit": (),
+    "transfer": ("transfer_account", "direction"),
+}
+MATCHED_FIELDS = ("vendor", "customer", "expense_account", "tax_code", "transfer_account")
+
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -75,13 +84,24 @@ def classify(account_kind: str, amount_cents: int | None, description: str, list
         else:
             txn_type = "expense"
 
-    direction = ""
-    if txn_type == "transfer":
-        if account_kind == "credit":
-            direction = "receiving"
-        else:
-            direction = "sending" if negative else "receiving"
-    return Classification(txn_type, direction, flags)
+    return Classification(txn_type, direction_for(account_kind, txn_type, amount_cents), flags)
+
+
+def direction_for(account_kind: str, txn_type: str, amount_cents: int | None) -> str:
+    """The direction a transfer needs from the account kind and amount sign; empty for other types."""
+    if txn_type != "transfer":
+        return ""
+    if account_kind == "credit":
+        return "receiving"
+    return "sending" if amount_cents is not None and amount_cents < 0 else "receiving"
+
+
+def fits_type(account_kind: str, txn_type: str, amount_cents: int | None) -> bool:
+    """Whether a type is allowed on the account and fits the amount's sign."""
+    if txn_type not in ALLOWED_TYPES[account_kind]:
+        return False
+    direction = direction_for(account_kind, txn_type, amount_cents)
+    return sign_problem(account_kind, txn_type, direction, amount_cents) is None
 
 
 def is_refund(account_kind: str, txn_type: str, amount_cents: int | None) -> bool:
@@ -403,9 +423,28 @@ def describe_match(label: str, found: Suggestion | None) -> str:
         return f"{label}: no match"
     if found.source == "learned":
         return f"{label}: learned ({found.score:.0f}%)"
+    if found.source == "similar":
+        return f"{label}: similar description ({found.score:.0f}%)"
+    if found.source == "cheque":
+        return f"{label}: same cheque number"
     if found.source == "ai":
         return f"{label}: AI choice, {found.score:.0f}%"
     return f"{label}: name in description"
+
+
+def match_text(description: str, notes: str = "", cheque_number: str = "") -> str:
+    """The text matching reads: the statement description plus what was read from a cheque.
+
+    A cheque line often carries only its number, while the payee and purpose are
+    handwritten on the cheque image and stored in notes. Joining them here lets the
+    name, learned, and AI matchers see that information.
+    """
+    parts = [description]
+    if notes:
+        parts.append(notes)
+    if cheque_number:
+        parts.append(f"CHEQUE {cheque_number}")
+    return " ".join(part for part in parts if part)
 
 
 def suggest_fields(
@@ -415,6 +454,8 @@ def suggest_fields(
     txn_type: str,
     description: str,
     matcher: Matcher | None = None,
+    cheque_number: str = "",
+    exclude_id: int | None = None,
 ) -> tuple[dict[str, str], list[str]]:
     """Returns the suggested values and the match note for a row."""
     matcher = matcher or Matcher(conn, client_id)
@@ -428,7 +469,7 @@ def suggest_fields(
         plan = []
     for kind, label in plan:
         try:
-            found = matcher.suggest(kind, description, lists.active_names(kind))
+            found = matcher.suggest(kind, description, lists.active_names(kind), cheque_number, exclude_id)
         except AIBudgetExceeded:
             notes.append(f"{label}: AI matching pending")
             continue

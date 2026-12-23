@@ -274,14 +274,7 @@ def review_actions(
     payload: str = Form(...),
     conn: sqlite3.Connection = Depends(get_db),
 ):
-    """Sticky-bar actions for the review page.
-
-    Clients send one JSON payload: {"action": ..., "confirm": bool, "finalized": bool, "rows": [edited rows]}.
-    Save persists rows (and learned rules) without AI. Refresh Matches (recheck) also refreshes matching.
-    Save & Close with Finalized? checked first saves and checks (confirm=false, ready_to_finalize),
-    then confirms (confirm=true) to mark the statement Reviewed. Unchecked Save & Close just saves and closes.
-    Action save_vendor_default sets one still-blank vendor default (the review prompt's Yes answer).
-    """
+    """Actions for the review page: save/confirm cards, refresh matches, complete, or close."""
     _statement_or_404(conn, client_id, statement_id)
     try:
         data = json.loads(payload)
@@ -294,8 +287,6 @@ def review_actions(
 
     action = str(data.get("action", ""))
     rows = data.get("rows") if isinstance(data.get("rows"), list) else []
-    confirm = bool(data.get("confirm"))
-    finalized = bool(data.get("finalized"))
     statements_url = f"/clients/{client_id}/statements"
 
     def blocked(messages: list[str], errors: dict[int, str] | None = None) -> JSONResponse:
@@ -319,19 +310,7 @@ def review_actions(
                 {"ok": True, "action": action, "applied": applied, "vendor": vendor, "field": field, "defaults": defaults}
             )
 
-        if confirm:
-            if action != "save_close":
-                return JSONResponse({"ok": False, "html": _render_list_html(request, conn, client_id, statement_id)}, status_code=400)
-            problems = service.statement_problems(conn, client_id, statement_id, for_export=False)
-            if problems:
-                messages = ["Not finalized. Fix these rows first."] + [
-                    f"Row {position}: {text}" for position, texts in problems for text in texts
-                ]
-                return blocked(messages)
-            service.finalize(conn, client_id, statement_id, mark_reviewed=True)
-            return JSONResponse({"ok": True, "action": action, "ready_to_finalize": True, "redirect": statements_url})
-
-        if action not in ("save", "recheck", "save_close"):
+        if action not in ("save", "recheck", "confirm", "complete", "close"):
             return JSONResponse({"ok": False, "html": _render_list_html(request, conn, client_id, statement_id)}, status_code=400)
 
         errors = service.save_transactions(conn, client_id, statement_id, rows) if rows else {}
@@ -339,28 +318,45 @@ def review_actions(
             html = _render_list_html(request, conn, client_id, statement_id, errors=errors)
             return JSONResponse({"ok": False, "action": action, "ready_to_finalize": False, "html": html, "errors": errors})
 
-        if action == "save_close" and not finalized:
+        if action == "close":
             return JSONResponse({"ok": True, "action": action, "redirect": statements_url})
+
+        if action == "confirm":
+            try:
+                raw_ids = data.get("ids")
+                txn_ids = (
+                    [int(txn_id) for txn_id in raw_ids]
+                    if isinstance(raw_ids, list)
+                    else [int(row["id"]) for row in rows]
+                )
+            except (KeyError, TypeError, ValueError):
+                return blocked(["Could not confirm the selected transactions. Please try again."])
+            service.set_transactions_confirmed(
+                conn, client_id, statement_id, txn_ids, bool(data.get("confirmed"))
+            )
+            html = _render_list_html(request, conn, client_id, statement_id)
+            return JSONResponse({"ok": True, "action": action, "html": html})
+
+        if action == "complete":
+            if not service.all_transactions_confirmed(conn, statement_id):
+                return blocked(["Confirm every transaction before completing this review."])
+            problems = service.finalize(conn, client_id, statement_id, mark_reviewed=True)
+            if problems:
+                messages = ["Review cannot be completed. Fix these rows first."] + [
+                    f"Row {position}: {text}" for position, texts in problems for text in texts
+                ]
+                return blocked(messages)
+            return JSONResponse(
+                {"ok": True, "action": action, "ready_to_finalize": True, "redirect": statements_url}
+            )
 
         if action == "recheck":
             service.refresh_suggestions(conn, client_id, statement_id, request.app.state.matching)
             html = _render_list_html(request, conn, client_id, statement_id)
             return JSONResponse({"ok": True, "action": action, "html": html})
 
-        # Save and the first step of a finalized Save & Close refresh notes locally only (no AI calls).
-        service.refresh_suggestions(conn, client_id, statement_id, ai=None)
         html = _render_list_html(request, conn, client_id, statement_id)
-        if action == "save":
-            return JSONResponse({"ok": True, "action": action, "html": html})
-
-        problems = service.statement_problems(conn, client_id, statement_id, for_export=False)
-        if problems:
-            messages = ["Not finalized. Fix these rows first."] + [
-                f"Row {position}: {text}" for position, texts in problems for text in texts
-            ]
-            html = _render_list_html(request, conn, client_id, statement_id, messages=messages)
-            return JSONResponse({"ok": False, "action": action, "ready_to_finalize": False, "html": html, "messages": messages})
-        return JSONResponse({"ok": True, "action": action, "ready_to_finalize": True, "html": html})
+        return JSONResponse({"ok": True, "action": action, "html": html})
     except StatementError as exc:
         return blocked([str(exc)])
     except Exception:

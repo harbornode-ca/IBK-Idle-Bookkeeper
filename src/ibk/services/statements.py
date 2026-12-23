@@ -14,7 +14,7 @@ from pathlib import Path
 
 from ibk.services import extraction, iif_export, transactions
 from ibk.services.extraction import ExtractionError, Extractor
-from ibk.services.matching import AIServices, Matcher, learn
+from ibk.services.matching import AIServices, Matcher, learn, learn_type
 from ibk.services.pricing import format_cost
 from ibk.services.transactions import Lists, row_problems
 
@@ -396,23 +396,31 @@ def _store_analysis(
     ai: AIServices | None = None,
 ) -> None:
     client_id = row["client_id"]
+    account_kind = row["account_kind"]
     lists = transactions.load_lists(conn, client_id)
     keyword_sets = transactions.keyword_lists(conn, client_id)
+    names = _match_names(lists)
     statement_id = row["id"]
-    matcher = Matcher(conn, client_id, ai)
+    matcher = Matcher(conn, client_id, ai, statement_id=statement_id)
     conn.execute("DELETE FROM statement_transactions WHERE statement_id = ?", (statement_id,))
     for position, item in enumerate(result.transactions, start=1):
-        classification = transactions.classify(row["account_kind"], item.amount_cents, item.description, keyword_sets)
+        classification = transactions.classify(account_kind, item.amount_cents, item.description, keyword_sets)
+        text = transactions.match_text(item.description, item.notes, item.cheque_number)
+        txn_type = _matching_type(
+            matcher, text, classification.txn_type, account_kind, item.amount_cents, names, "",
+            cheque_number=item.cheque_number,
+        ) or classification.txn_type
+        direction = transactions.direction_for(account_kind, txn_type, item.amount_cents)
         fields = _blank_fields()
         note = ""
-        auto: dict[str, bool] = {}
-        if classification.txn_type in ("expense", "customer_payment"):
+        auto: dict[str, bool] = {"txn_type": True}
+        if txn_type in ("expense", "customer_payment"):
             found, notes = transactions.suggest_fields(
-                conn, client_id, lists, classification.txn_type, item.description, matcher
+                conn, client_id, lists, txn_type, text, matcher, cheque_number=item.cheque_number
             )
             fields.update(found)
-            auto = {key: True for key in found}
-            if classification.txn_type == "expense":
+            auto.update({key: True for key in found})
+            if txn_type == "expense":
                 fills = _vendor_default_fills(lists, fields.get("vendor", ""), lambda key: not fields.get(key))
                 for key, label in _VENDOR_DEFAULT_LABELS:
                     if key not in fills:
@@ -432,7 +440,7 @@ def _store_analysis(
             "match_note, flags, auto_fields) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 statement_id, position, item.txn_date, item.description, item.amount_cents,
-                item.cheque_number, item.notes, classification.txn_type, classification.direction,
+                item.cheque_number, item.notes, txn_type, direction,
                 fields["vendor"], fields["customer"], fields["expense_account"],
                 fields["tax_code"], note, json.dumps(flags), json.dumps(auto),
             ),
@@ -447,6 +455,83 @@ def _store_analysis(
 
 def _blank_fields() -> dict[str, str]:
     return {"vendor": "", "customer": "", "expense_account": "", "tax_code": "", "transfer_account": ""}
+
+
+def _match_names(lists: Lists) -> dict[str, list[str]]:
+    return {kind: lists.active_names(kind) for kind in ("vendor", "customer", "expense_account")}
+
+
+def _looks_like_taught_refund(
+    matcher: Matcher,
+    text: str,
+    names: dict[str, list[str]],
+    txn_type: str,
+    amount_cents: int | None,
+    customer: str,
+    account_kind: str,
+) -> bool:
+    """Whether a money-in bank row was already taught as an expense refund on another row.
+
+    A bank credit is a Customer Payment unless a return keyword was in the description.
+    When the user turns one into a vendor refund and saves it, the near-identical rows
+    should follow on the next match. Only learned (or similar) vendor and expense-account
+    rules count, and a customer value or match keeps the row a customer payment.
+    """
+    if account_kind != "bank" or txn_type != "customer_payment":
+        return False
+    if amount_cents is None or amount_cents <= 0 or customer:
+        return False
+    vendor = matcher.match_without_ai("vendor", text, names["vendor"])
+    expense = matcher.match_without_ai("expense_account", text, names["expense_account"])
+    if vendor is None or expense is None:
+        return False
+    if vendor.source not in ("learned", "similar") or expense.source not in ("learned", "similar"):
+        return False
+    return matcher.match_without_ai("customer", text, names["customer"]) is None
+
+
+def _matching_type(
+    matcher: Matcher,
+    text: str,
+    classified: str,
+    account_kind: str,
+    amount_cents: int | None,
+    names: dict[str, list[str]],
+    customer: str,
+    cheque_number: str = "",
+    exclude_id: int | None = None,
+    type_auto: bool = True,
+) -> str | None:
+    """The type history suggests for this row, or None to keep the classified type.
+
+    History is, in order: the type rule learned for the description, the type confirmed
+    for the same cheque number on this account, and the type implied by learned field
+    rules. A row whose type was set by hand only follows the taught-refund heuristic.
+    """
+    if type_auto:
+        learned = matcher.learned_type(text)
+        if learned is not None and transactions.fits_type(account_kind, learned, amount_cents):
+            return learned
+        cheque = matcher.cheque_type(cheque_number, exclude_id)
+        if cheque is not None and transactions.fits_type(account_kind, cheque, amount_cents):
+            return cheque
+        history = _history_type(matcher, text, names)
+        if history is not None and transactions.fits_type(account_kind, history, amount_cents):
+            return history
+    if _looks_like_taught_refund(matcher, text, names, classified, amount_cents, customer, account_kind):
+        return "expense"
+    return None
+
+
+def _history_type(matcher: Matcher, text: str, names: dict[str, list[str]]) -> str | None:
+    """A type implied by learned field rules: a customer match, or a vendor with an expense account."""
+    if matcher.match_without_ai("customer", text, names["customer"]) is not None:
+        return "customer_payment"
+    vendor = matcher.match_without_ai("vendor", text, names["vendor"])
+    expense = matcher.match_without_ai("expense_account", text, names["expense_account"])
+    if vendor is not None and expense is not None and {vendor.source, expense.source} <= {"learned", "similar"}:
+        return "expense"
+    return None
 
 
 # ---- Review -----------------------------------------------------------------
@@ -470,6 +555,7 @@ class ReviewRow:
     tax_code: str
     transfer_account: str
     match_note: str
+    confirmed: bool
     flags: list[str]
     problems: list[str]
     auto_fields: dict
@@ -543,9 +629,15 @@ def _review_row(row: sqlite3.Row, account_kind: str, problems: list[str]) -> Rev
         tax_code=row["tax_code"],
         transfer_account=row["transfer_account"],
         match_note=row["match_note"],
+        confirmed=bool(row["confirmed"]),
         flags=flags,
         problems=problems,
-        auto_fields=json.loads(row["auto_fields"] or "{}"),
+        # txn_type marks a type the app may still change; it is not a filled-in value to show.
+        auto_fields={
+            key: value
+            for key, value in json.loads(row["auto_fields"] or "{}").items()
+            if key != "txn_type"
+        },
     )
 
 
@@ -610,14 +702,16 @@ def save_transaction(
     conn.execute(
         "UPDATE statement_transactions SET txn_date = ?, description = ?, amount_cents = ?, txn_type = ?, "
         "direction = ?, vendor = ?, customer = ?, expense_account = ?, tax_code = ?, "
-        "transfer_account = ?, auto_fields = '{}' WHERE id = ?",
+        "transfer_account = ?, auto_fields = '{}', confirmed = 0 WHERE id = ?",
         (
             txn_date, description, amount_cents, txn_type, direction,
             fields["vendor"], fields["customer"], fields["expense_account"],
             fields["tax_code"], fields["transfer_account"], txn_id,
         ),
     )
-    _learn_from(conn, client_id, txn_type, description, fields)
+    learned_text = transactions.match_text(description, current["notes"], current["cheque_number"])
+    _learn_from(conn, client_id, txn_type, learned_text, fields)
+    learn_type(conn, client_id, learned_text, txn_type)
     conn.commit()
     saved = _transaction_row(conn, statement_id, txn_id)
     problems = row_problems(dict(saved), account_kind, statement["account_name"], lists, for_export=False)
@@ -674,6 +768,37 @@ def save_transactions(
     return errors
 
 
+def set_transactions_confirmed(
+    conn: sqlite3.Connection,
+    client_id: int,
+    statement_id: int,
+    txn_ids: list[int],
+    confirmed: bool,
+) -> None:
+    """Set confirmation state for transactions belonging to an editable statement."""
+    statement = get(conn, client_id, statement_id)
+    _ensure_editable(statement)
+    for txn_id in txn_ids:
+        _transaction_row(conn, statement_id, txn_id)
+    if txn_ids:
+        placeholders = ",".join("?" for _ in txn_ids)
+        conn.execute(
+            f"UPDATE statement_transactions SET confirmed = ? WHERE statement_id = ? AND id IN ({placeholders})",
+            (int(confirmed), statement_id, *txn_ids),
+        )
+        conn.commit()
+
+
+def all_transactions_confirmed(conn: sqlite3.Connection, statement_id: int) -> bool:
+    row = conn.execute(
+        "SELECT COUNT(*) AS total, "
+        "SUM(CASE WHEN confirmed = 0 THEN 1 ELSE 0 END) AS pending "
+        "FROM statement_transactions WHERE statement_id = ?",
+        (statement_id,),
+    ).fetchone()
+    return row["total"] > 0 and row["pending"] == 0
+
+
 def _choose(lists: Lists, kind: str, value: str) -> str:
     value = value.strip()
     if not value:
@@ -728,60 +853,95 @@ def refresh_suggestions(
     """Re-runs matching for this statement's rows within a total AI time budget.
 
     A field is replaced only when it is empty or was filled automatically before. A value the user set
-    by hand is kept, and its note says so. Each row is committed separately, so no database write lock
-    is held while an AI call is in flight. Cached AI answers do not consume the budget.
+    by hand is kept, and its note says so. A row whose type is still automatic follows a learned type
+    rule (and a money-in bank row taught as an expense refund switches to Expense), so its vendor,
+    customer, or account can match. Each row is committed separately, so no database write lock is
+    held while an AI call is in flight. Cached AI answers do not consume the budget.
     """
+    statement = get(conn, client_id, statement_id)
+    account_kind = statement["account_kind"]
     lists = transactions.load_lists(conn, client_id)
+    names = _match_names(lists)
+    keyword_sets = transactions.keyword_lists(conn, client_id)
     deadline = time.monotonic() + budget_seconds if ai is not None and ai.decider is not None else None
-    matcher = Matcher(conn, client_id, ai, deadline=deadline)
+    matcher = Matcher(conn, client_id, ai, deadline=deadline, statement_id=statement_id)
     rows = conn.execute(
-        "SELECT * FROM statement_transactions WHERE statement_id = ?", (statement_id,)
+        "SELECT * FROM statement_transactions WHERE statement_id = ? AND confirmed = 0 ORDER BY position",
+        (statement_id,),
     ).fetchall()
     for row in rows:
-        keys = _plan_keys(row["txn_type"])
-        if not keys:
-            continue
-        auto = json.loads(row["auto_fields"] or "{}")
-        found, notes = transactions.suggest_fields(conn, client_id, lists, row["txn_type"], row["description"], matcher)
-        updates: dict[str, str] = {}
+        data = dict(row)
+        text = transactions.match_text(data["description"], data["notes"], data["cheque_number"])
+        auto = json.loads(data["auto_fields"] or "{}")
         new_auto = dict(auto)
-        for index, (key, label_note) in enumerate(zip(keys, notes)):
-            current = row[key]
-            if key in found and (not current or key in auto):
-                updates[key] = found[key]
-                new_auto[key] = True
-            elif current and key not in auto:
-                notes[index] = f"{label_note.split(':')[0]}: set by you"
-        if row["txn_type"] == "expense":
-            effective = {key: updates.get(key, row[key]) for key in ("vendor", "expense_account", "tax_code")}
-            fills = _vendor_default_fills(
-                lists,
-                effective["vendor"],
-                lambda key: key not in updates and (not effective.get(key) or key in auto),
+        updates: dict[str, str] = {}
+        notes: list[str] = []
+
+        classified = transactions.classify(account_kind, data["amount_cents"], data["description"], keyword_sets)
+        # Older rows have no txn_type marker; a type still equal to the classification is untouched.
+        type_auto = "txn_type" in auto or data["txn_type"] == classified.txn_type
+        target = _matching_type(
+            matcher, text, classified.txn_type, account_kind, data["amount_cents"], names, data["customer"],
+            cheque_number=data["cheque_number"], exclude_id=data["id"], type_auto=type_auto,
+        )
+        retyped = target is not None and target != data["txn_type"]
+        if retyped:
+            for key in transactions.MATCHED_FIELDS:
+                if key in new_auto and key not in transactions.TYPE_FIELDS[target]:
+                    updates[key] = ""
+                    new_auto.pop(key)
+            direction = transactions.direction_for(account_kind, target, data["amount_cents"])
+            updates["txn_type"], updates["direction"] = target, direction
+            data["txn_type"], data["direction"] = target, direction
+            new_auto["txn_type"] = True
+
+        keys = _plan_keys(data["txn_type"])
+        if keys:
+            found, notes = transactions.suggest_fields(
+                conn, client_id, lists, data["txn_type"], text, matcher,
+                cheque_number=data["cheque_number"], exclude_id=data["id"],
             )
-            for key, label in _VENDOR_DEFAULT_LABELS:
-                if key not in fills:
-                    continue
-                updates[key] = fills[key]
-                new_auto[key] = True
-                effective[key] = fills[key]
-                replacement = f"{label}: vendor default"
-                if key == "tax_code":
-                    notes.append(replacement)
-                elif effective.get(key) == fills[key] and (not row[key] or key in auto):
-                    notes[1] = replacement
+            for index, (key, label_note) in enumerate(zip(keys, notes)):
+                current = data[key]
+                if key in found and (not current or key in auto):
+                    updates[key] = found[key]
+                    new_auto[key] = True
+                elif current and key not in auto:
+                    notes[index] = f"{label_note.split(':')[0]}: set by you"
+            if data["txn_type"] == "expense":
+                effective = {key: updates.get(key, data[key]) for key in ("vendor", "expense_account", "tax_code")}
+                fills = _vendor_default_fills(
+                    lists,
+                    effective["vendor"],
+                    lambda key: key not in updates and (not effective.get(key) or key in auto),
+                )
+                for key, label in _VENDOR_DEFAULT_LABELS:
+                    if key not in fills:
+                        continue
+                    updates[key] = fills[key]
+                    new_auto[key] = True
+                    effective[key] = fills[key]
+                    replacement = f"{label}: vendor default"
+                    if key == "tax_code":
+                        notes.append(replacement)
+                    elif effective.get(key) == fills[key] and (not data[key] or key in auto):
+                        notes[1] = replacement
         if updates:
             assignments = ", ".join(f"{key} = ?" for key in updates)
             conn.execute(
                 f"UPDATE statement_transactions SET {assignments}, auto_fields = ? WHERE id = ?",
-                (*updates.values(), json.dumps(new_auto), row["id"]),
+                (*updates.values(), json.dumps(new_auto), data["id"]),
             )
         else:
-            conn.execute("UPDATE statement_transactions SET auto_fields = ? WHERE id = ?", (json.dumps(new_auto), row["id"]))
-        conn.execute(
-            "UPDATE statement_transactions SET match_note = ? WHERE id = ?",
-            ("; ".join(notes), row["id"]),
-        )
+            conn.execute(
+                "UPDATE statement_transactions SET auto_fields = ? WHERE id = ?",
+                (json.dumps(new_auto), data["id"]),
+            )
+        if keys or retyped:
+            conn.execute(
+                "UPDATE statement_transactions SET match_note = ? WHERE id = ?",
+                ("; ".join(notes), data["id"]),
+            )
         conn.commit()
 
 
@@ -820,6 +980,12 @@ def export_problems(conn: sqlite3.Connection, client_id: int, statement_id: int)
     if statement["status"] not in ("reviewed", "completed"):
         return ["Finalise the statement on the review page before exporting."]
     messages = []
+    unconfirmed = conn.execute(
+        "SELECT COUNT(*) FROM statement_transactions WHERE statement_id = ? AND confirmed = 0",
+        (statement_id,),
+    ).fetchone()[0]
+    if unconfirmed:
+        messages.append("Confirm every transaction on the review page before exporting.")
     for position, problems in statement_problems(conn, client_id, statement_id, for_export=True):
         for problem in problems:
             messages.append(f"Row {position}: {problem}")

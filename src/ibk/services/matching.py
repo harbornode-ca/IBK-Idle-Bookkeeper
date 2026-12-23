@@ -23,12 +23,26 @@ log = logging.getLogger("ibk.matching")
 
 MIN_PATTERN_LENGTH = 3
 MIN_NAME_LENGTH = 4
+MIN_SHARED_TOKENS = 3
+MIN_SHARED_TOKENS_SHORT = 2
+MIN_SHARED_LETTERS = 6
 NO_MATCH_OPTION = "No matching option"
+TYPE_TARGETS = ("expense", "customer_payment", "deposit", "transfer")
 KIND_LABELS = {
     "vendor": "vendor",
     "customer": "customer",
     "expense_account": "expense account",
 }
+# Words that describe the transaction itself or its place, not the merchant. A learned
+# pattern made only of these (a bare "CHQ", say) would match every cheque, so it is not
+# learned; they also do not count towards a fuzzy prefix match.
+GENERIC_TOKENS = frozenset({
+    "A", "ACCOUNT", "AN", "AND", "AT", "CARD", "CHECK", "CHEQUE", "CHQ", "CREDIT",
+    "DEBIT", "DEPOSIT", "E", "ETRANSFER", "FOR", "IN", "INTERAC", "MASTERCARD",
+    "MONEY", "OF", "ON", "PAYMENT", "POS", "PURCHASE", "PYMT", "REFUND", "RETURN",
+    "REVERSAL", "REVERSED", "THANK", "THE", "TO", "TRANSFER", "VISA", "WITHDRAWAL", "YOU",
+})
+CHEQUE_COLUMNS = {"vendor": "vendor", "customer": "customer", "expense_account": "expense_account"}
 
 
 class AIBudgetExceeded(Exception):
@@ -52,14 +66,14 @@ class AIServices:
 @dataclass(frozen=True)
 class Suggestion:
     target: str
-    source: str  # learned, name, ai
-    score: float | None = None  # percent, shown for learned and ai matches
+    source: str  # learned, similar, cheque, name, ai
+    score: float | None = None  # percent, shown for learned, similar, and ai matches
     matched: str = ""  # the stored text the match came from
 
 
 def learn(conn: sqlite3.Connection, client_id: int, kind: str, description: str, target: str) -> None:
     pattern = normalize(description)
-    if len(pattern) < MIN_PATTERN_LENGTH or not target:
+    if len(pattern) < MIN_PATTERN_LENGTH or not target or not _specific(pattern):
         return
     conn.execute(
         "INSERT INTO match_rules (client_id, kind, pattern, target) VALUES (?, ?, ?, ?) "
@@ -69,6 +83,75 @@ def learn(conn: sqlite3.Connection, client_id: int, kind: str, description: str,
     )
 
 
+def learn_type(conn: sqlite3.Connection, client_id: int, description: str, target: str) -> None:
+    """Remembers the transaction type confirmed for a description.
+
+    Banking filler alone is enough when it is a longer phrase ("PAYMENT THANK YOU"), but
+    a short one ("CHQ CHEQUE", "VISA PAYMENT") would retype too many rows, so it is not learned.
+    """
+    pattern = normalize(description)
+    if len(pattern) < MIN_PATTERN_LENGTH or target not in TYPE_TARGETS:
+        return
+    if not _specific(pattern) and len(pattern.split()) < 3:
+        return
+    conn.execute(
+        "INSERT INTO match_type_rules (client_id, pattern, target) VALUES (?, ?, ?) "
+        "ON CONFLICT (client_id, pattern) DO UPDATE SET target = excluded.target, "
+        "updated_at = datetime('now')",
+        (client_id, pattern, target),
+    )
+
+
+def _specific(pattern: str) -> bool:
+    """True when the pattern holds a word that is more than banking filler."""
+    return any(len(token) >= MIN_PATTERN_LENGTH and token not in GENERIC_TOKENS for token in pattern.split())
+
+
+def _shared_prefix(pattern: str, text: str) -> int:
+    shared = 0
+    for left, right in zip(pattern.split(), text.split()):
+        if left != right:
+            break
+        shared += 1
+    return shared
+
+
+def _strong_prefix(pattern: str, shared: int) -> bool:
+    """Whether a shared leading run identifies the same merchant as the pattern.
+
+    Reference codes and store numbers are stripped of digits by normalize(), leaving
+    short letter fragments that differ between rows of the same merchant. Three shared
+    leading words are enough; two count when together they are six or more meaningful
+    letters ("TIM HORTONS", but not "THE HOME").
+    """
+    if shared >= MIN_SHARED_TOKENS:
+        return True
+    if shared < MIN_SHARED_TOKENS_SHORT:
+        return False
+    tokens = pattern.split()[:shared]
+    return sum(len(token) for token in tokens if token not in GENERIC_TOKENS) >= MIN_SHARED_LETTERS
+
+
+def _best_rule(rows, text: str) -> tuple[str, str, float, str] | None:
+    """Best (target, pattern, score, source) for a text among (pattern, target) rows."""
+    best: tuple[tuple[int, int, int], str, str, float, str] | None = None
+    for row in rows:
+        target, pattern = row["target"], row["pattern"]
+        if pattern in text:
+            score, rank, source = 100.0, (2, len(pattern), 0), "learned"
+        else:
+            shared = _shared_prefix(pattern, text)
+            if not _strong_prefix(pattern, shared):
+                continue
+            score = min(90.0, 60.0 + 10.0 * shared)
+            rank, source = (1, shared, -len(pattern)), "similar"
+        if best is None or rank > best[0]:
+            best = (rank, target, pattern, score, source)
+    if best is None:
+        return None
+    return best[1], best[2], best[3], best[4]
+
+
 class Matcher:
     def __init__(
         self,
@@ -76,23 +159,31 @@ class Matcher:
         client_id: int,
         ai: AIServices | None = None,
         deadline: float | None = None,
+        statement_id: int | None = None,
     ):
         self.conn = conn
         self.client_id = client_id
         self.ai = ai
         self.deadline = deadline
+        self.statement_id = statement_id
 
-    def suggest(self, kind: str, description: str, names: list[str]) -> Suggestion | None:
+    def suggest(
+        self,
+        kind: str,
+        description: str,
+        names: list[str],
+        cheque_number: str = "",
+        exclude_id: int | None = None,
+    ) -> Suggestion | None:
         text = normalize(description)
         if not text:
             return None
-        learned = self._learned(kind, text, names)
-        if learned is not None:
-            return learned
-        for name in sorted(names, key=len, reverse=True):
-            normalized = normalize(name)
-            if len(normalized) >= MIN_NAME_LENGTH and normalized in text:
-                return Suggestion(name, "name", None, normalized)
+        found = self.match_without_ai(kind, description, names)
+        if found is not None:
+            return found
+        cheque = self._cheque_match(kind, cheque_number, names, exclude_id)
+        if cheque is not None:
+            return cheque
         if self.ai is None or not names:
             return None
         try:
@@ -104,16 +195,97 @@ class Matcher:
             log.warning("Matching for %r skipped: %s", description, exc)
         return None
 
-    def _learned(self, kind: str, text: str, names: list[str]) -> Suggestion | None:
-        best: tuple[int, str, str] | None = None
-        for row in self.conn.execute(
-            "SELECT pattern, target FROM match_rules WHERE client_id = ? AND kind = ?", (self.client_id, kind)
-        ):
-            if row["pattern"] in text and (best is None or len(row["pattern"]) > best[0]):
-                best = (len(row["pattern"]), row["target"], row["pattern"])
-        if best is None or best[1] not in names:
+    def match_without_ai(self, kind: str, description: str, names: list[str]) -> Suggestion | None:
+        """Learned rules, then an active name in the text. Never calls the AI."""
+        text = normalize(description)
+        if not text:
             return None
-        return Suggestion(best[1], "learned", 100.0, best[2])
+        learned = self._learned(kind, text, names)
+        if learned is not None:
+            return learned
+        name = self._name_match(text, names)
+        if name is not None:
+            return Suggestion(name, "name", None, normalize(name))
+        return None
+
+    def _name_match(self, text: str, names: list[str]) -> str | None:
+        for name in sorted(names, key=len, reverse=True):
+            normalized = normalize(name)
+            if len(normalized) >= MIN_NAME_LENGTH and normalized in text:
+                return name
+        return None
+
+    def _cheque_match(
+        self,
+        kind: str,
+        cheque_number: str,
+        names: list[str],
+        exclude_id: int | None,
+    ) -> Suggestion | None:
+        """Reuse the fields already confirmed for the same cheque number on this account.
+
+        Cheque numbers are digits, which normalize() drops, so they cannot be part of a
+        learned pattern. An exact lookup keeps "CHQ 2211" from inheriting another cheque's
+        vendor while still letting a row follow its own cheque across statements.
+        """
+        column = CHEQUE_COLUMNS.get(kind)
+        if column is None:
+            return None
+        for row in self._cheque_history(column, cheque_number, exclude_id):
+            value = (row[column] or "").strip()
+            if value in names:
+                return Suggestion(value, "cheque", 100.0, f"CHQ {cheque_number.strip()}")
+        return None
+
+    def cheque_type(self, cheque_number: str, exclude_id: int | None = None) -> str | None:
+        """The type confirmed for the same cheque number on this account, if any.
+
+        Only rows whose type was set by hand count; an automatic type is just the
+        keyword classification and following it would make two rows chase each other.
+        """
+        for row in self._cheque_history("txn_type, auto_fields", cheque_number, exclude_id):
+            if row["txn_type"] and "txn_type" not in json.loads(row["auto_fields"] or "{}"):
+                return row["txn_type"]
+        return None
+
+    def _cheque_history(self, columns: str, cheque_number: str, exclude_id: int | None) -> list[sqlite3.Row]:
+        """Rows with the given columns for the same cheque number on this account, newest first."""
+        cheque = (cheque_number or "").strip()
+        if not cheque or self.statement_id is None:
+            return []
+        return self.conn.execute(
+            f"SELECT {columns} FROM statement_transactions st "
+            "JOIN statements s ON s.id = st.statement_id "
+            "WHERE s.client_id = ? AND st.cheque_number = ? AND st.id != ? "
+            "AND s.account_name = (SELECT account_name FROM statements WHERE id = ?) "
+            "ORDER BY st.id DESC",
+            (self.client_id, cheque, exclude_id or 0, self.statement_id),
+        ).fetchall()
+
+    def learned_type(self, description: str) -> str | None:
+        """The transaction type last confirmed for this description, if any."""
+        text = normalize(description)
+        if not text:
+            return None
+        found = _best_rule(
+            self.conn.execute("SELECT pattern, target FROM match_type_rules WHERE client_id = ?", (self.client_id,)),
+            text,
+        )
+        return found[0] if found is not None else None
+
+    def _learned(self, kind: str, text: str, names: list[str]) -> Suggestion | None:
+        rows = [
+            row
+            for row in self.conn.execute(
+                "SELECT pattern, target FROM match_rules WHERE client_id = ? AND kind = ?", (self.client_id, kind)
+            )
+            if row["target"] in names  # an archived or removed target must not hide a rule that still works
+        ]
+        found = _best_rule(rows, text)
+        if found is None:
+            return None
+        target, pattern, score, source = found
+        return Suggestion(target, source, score, pattern)
 
     def _decide(self, kind: str, description: str, names: list[str]) -> Suggestion | None:
         examples = [

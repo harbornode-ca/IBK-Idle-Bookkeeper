@@ -63,6 +63,15 @@ CREATE TABLE IF NOT EXISTS match_rules (
     UNIQUE (client_id, kind, pattern)
 );
 
+CREATE TABLE IF NOT EXISTS match_type_rules (
+    id          INTEGER PRIMARY KEY,
+    client_id   INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+    pattern     TEXT NOT NULL,
+    target      TEXT NOT NULL CHECK (target IN ('expense', 'customer_payment', 'deposit', 'transfer')),
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (client_id, pattern)
+);
+
 CREATE TABLE IF NOT EXISTS statements (
     id               INTEGER PRIMARY KEY,
     client_id        INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
@@ -109,7 +118,8 @@ CREATE TABLE IF NOT EXISTS statement_transactions (
     transfer_account TEXT NOT NULL DEFAULT '',
     match_note       TEXT NOT NULL DEFAULT '',
     flags            TEXT NOT NULL DEFAULT '[]',
-    auto_fields      TEXT NOT NULL DEFAULT '{}'
+    auto_fields      TEXT NOT NULL DEFAULT '{}',
+    confirmed        INTEGER NOT NULL DEFAULT 0 CHECK (confirmed IN (0, 1))
 );
 
 CREATE INDEX IF NOT EXISTS statement_transactions_statement ON statement_transactions (statement_id, position);

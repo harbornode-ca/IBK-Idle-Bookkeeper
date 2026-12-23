@@ -204,6 +204,8 @@ def fill_complete(db, client_id, statement):
         elif row.txn_type == "transfer":
             form.update({"transfer_account": "Credit Cards:Visa", "direction": "sending"})
         service.update_transaction(db, client_id, statement, row.id, form)
+    ids = [row.id for row in service.review_page(db, client_id, statement).rows]
+    service.set_transactions_confirmed(db, client_id, statement, ids, True)
 
 
 def test_finalize_blocks_until_rows_are_complete(db, client_id, upload_dir, fake_extractor):
@@ -266,6 +268,7 @@ def test_manual_vendor_is_exported_as_list_once(db, client_id, upload_dir, fake_
         "txn_type": "expense", "txn_date": row.txn_date, "amount": row.amount, "description": row.description,
         "vendor": "Acme Supply", "expense_account": "Supplies:Office", "tax_code": "",
     })
+    service.set_transactions_confirmed(db, client_id, statement, [row.id], True)
     service.finalize(db, client_id, statement, mark_reviewed=True)
     text = service.export_iif(db, client_id, statement, "2026-12-13")
     assert "!VEND\tNAME\tHIDDEN" in text and "VEND\tAcme Supply\tN" in text
@@ -278,6 +281,7 @@ def test_manual_vendor_is_exported_as_list_once(db, client_id, upload_dir, fake_
         "txn_type": "expense", "txn_date": "2026-12-01", "amount": "-20.00", "description": other.description,
         "vendor": "Acme Supply", "expense_account": "Supplies:Office", "tax_code": "",
     })
+    service.set_transactions_confirmed(db, client_id, second, [other.id], True)
     service.finalize(db, client_id, second, mark_reviewed=True)
     text_again = service.export_iif(db, client_id, second, "2026-12-13")
     assert "!VEND" not in text_again
@@ -322,6 +326,7 @@ def test_bank_refund_exports_as_deposit_reversing_expense_and_tax(db, client_id,
         "description": row.description, "vendor": "Rick's Office Superstore",
         "expense_account": "Supplies:Office", "tax_code": "G",
     })
+    service.set_transactions_confirmed(db, client_id, statement, [row.id], True)
     assert service.finalize(db, client_id, statement, mark_reviewed=True) == []
     text = service.export_iif(db, client_id, statement, "2026-12-13")
     assert "TRNS\tDEPOSIT\t2026-11-03\tChequing\tRick's Office Superstore\t80.00" in text

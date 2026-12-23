@@ -14,7 +14,7 @@
     <dt>Period</dt><dd>{{ statement.period_start or '?' }} to {{ statement.period_end or '?' }}</dd>
     <dt>Transactions</dt><dd>{{ rows|length }}</dd>
   </dl>
-  <p class="muted small">Edit rows, then use Save in the bar below. Refresh Matches becomes available once your changes are saved. Tick Finalized? before Save &amp; Close to mark the review complete. Changing an expense account, payment method, or sales tax may ask whether to save it as that vendor's default. Choosing a vendor, customer, or account teaches IBK the description when the changes are saved.</p>
+  <p class="muted small">Edit a transaction, then confirm it to save your changes. Select multiple cards to apply edits across them or confirm them together. Complete becomes available once every transaction is confirmed. Choosing a vendor, customer, or account teaches IBK the description when changes are saved.</p>
 </section>
 
 {% if messages %}
@@ -28,32 +28,30 @@
 
 <div class="save-bar">
   <form id="review-actions" class="review-actions-form" method="post" action="/clients/{{ client.id }}/statements/{{ statement.id }}/review-actions">
-    <div class="save-bar-left">
-      <button type="button" data-action="save"><span data-idle-label>Save</span><span data-busy-label hidden>Updating…</span></button>
+    <div class="toolbar-main">
       <button type="button" data-action="recheck"><span data-idle-label>Refresh Matches</span><span data-busy-label hidden>Updating…</span></button>
+      <button type="button" id="sort-transactions" data-sort="date" aria-pressed="true">Sort by Date</button>
+      <div class="toolbar-filters" aria-label="Filter transactions by type">
+        <label class="switch-label"><input type="checkbox" data-type-filter="expense" checked><span class="switch"></span><span>Expense</span></label>
+        <label class="switch-label"><input type="checkbox" data-type-filter="customer_payment" checked><span class="switch"></span><span>Customer Payment</span></label>
+        <label class="switch-label"><input type="checkbox" data-type-filter="deposit" checked><span class="switch"></span><span>Deposit</span></label>
+        <label class="switch-label"><input type="checkbox" data-type-filter="transfer" checked><span class="switch"></span><span>Transfer/Payment</span></label>
+      </div>
+      <button type="button" data-action="confirm_selected" disabled>Confirm Selected</button>
     </div>
-    <div class="save-bar-center">
+    <div class="toolbar-end">
       <span class="dirty-tag" data-unsaved-notice hidden aria-live="polite">Unsaved changes</span>
-    </div>
-    <div class="save-bar-right">
-      <label class="checkbox">Finalized? <input type="checkbox" id="finalized" name="finalized"{% if statement.status in ('reviewed', 'completed') %} checked{% endif %}></label>
-      <button type="button" data-action="save_close" class="primary"><span data-idle-label>Save &amp; Close</span><span data-busy-label hidden>Updating…</span></button>
+      <label class="switch-label show-completed">
+        <input type="checkbox" data-show-confirmed aria-label="Show confirmed/completed transactions" checked>
+        <span class="switch"></span><span>Show Completed</span>
+      </label>
+      <button type="button" data-action="close"><span data-idle-label>Close</span><span data-busy-label hidden>Saving…</span></button>
+      <button type="button" data-action="complete" class="primary"{% if not rows or rows|selectattr('confirmed')|list|length != rows|length %} disabled{% endif %}><span data-idle-label>Complete</span><span data-busy-label hidden>Completing…</span></button>
     </div>
   </form>
 </div>
 
 <script type="application/json" id="vendor-defaults-data">{{ vendor_defaults_map|tojson }}</script>
-
-<dialog id="finalize-dialog" class="dialog">
-  <div class="dialog-form">
-    <h2>Finalize statement?</h2>
-    <p>Your changes have been saved. Finalizing marks this statement Reviewed.</p>
-    <div class="dialog-actions">
-      <button type="button" id="finalize-no">No</button>
-      <button type="button" id="finalize-yes" class="primary">Yes</button>
-    </div>
-  </div>
-</dialog>
 
 <dialog id="vendor-default-dialog" class="dialog">
   <div class="dialog-form">

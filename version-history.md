@@ -2,6 +2,13 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 
+## 0.3.0 - Reliable review and learned transaction types
+
+- **Per-transaction review:** save and confirm transactions individually or in groups. A statement can be completed only after every transaction is confirmed; existing reviewed and completed statements retain their confirmed state after upgrade.
+- **Improved matching:** remember confirmed transaction types, reuse prior cheque details, and apply matching history to similar descriptions across statements.
+- **Transfer directions:** Sending and Receiving are isolated per transaction and remain saved when confirming multiple transfers.
+- **Roadmap:** authentication and global settings remain planned for 0.4.0.
+
 ## 0.2.1 - Cirrus interface
 
 - **Cirrus-inspired UI:** replaced the terminal styling with a calm cloudy-sky backdrop, translucent white cards, pill controls, soft shadows, and sky-blue, citrus-orange, and meadow-green accents. The font is now locally bundled Manrope.

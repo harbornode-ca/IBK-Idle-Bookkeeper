@@ -28,6 +28,9 @@ function applyTypeVisibility(scope) {
 function markDirty(card) {
   card.dataset.dirty = "1";
   card.classList.add("is-dirty");
+  card.dataset.confirmed = "false";
+  const confirmation = card.querySelector("[data-confirm-toggle]");
+  if (confirmation) confirmation.checked = false;
   const tag = card.querySelector("[data-dirty-tag]");
   if (tag) tag.hidden = false;
   updateUnsavedNotice();
@@ -41,12 +44,71 @@ function updateUnsavedNotice() {
   const dirty = anyDirty();
   const notice = document.querySelector("[data-unsaved-notice]");
   if (notice) notice.hidden = !dirty;
-  // Refresh Matches is greyed out while edits are unsaved: Save first, then refresh.
-  const recheck = document.querySelector('button[data-action="recheck"]');
+  updateToolbarState();
+}
+
+function updateToolbarState() {
+  const form = document.getElementById("review-actions");
+  if (!form) return;
+  const busy = form.dataset.busy === "true";
+  const cards = [...document.querySelectorAll("fieldset.txn")];
+  const selected = cards.filter((card) => card.querySelector("[data-select-txn]")?.checked);
+  const dirty = anyDirty();
+  const allConfirmed = cards.length > 0 && cards.every((card) => card.dataset.confirmed === "true");
+  const recheck = form.querySelector('[data-action="recheck"]');
   if (recheck) {
-    recheck.disabled = dirty;
-    recheck.title = dirty ? "Save your changes first" : "";
+    recheck.disabled = busy || dirty;
+    recheck.title = dirty ? "Confirm or close to save your changes first" : "";
   }
+  const confirmSelected = form.querySelector('[data-action="confirm_selected"]');
+  if (confirmSelected) confirmSelected.disabled = busy || selected.length === 0;
+  const complete = form.querySelector('[data-action="complete"]');
+  if (complete) {
+    complete.disabled = busy || dirty || !allConfirmed;
+    complete.title = !allConfirmed ? "Confirm every transaction first" : "";
+  }
+  form.querySelectorAll('[data-action="close"]').forEach((button) => { button.disabled = busy; });
+  form.querySelectorAll('[data-action="confirm_selected"]').forEach((button) => {
+    button.disabled = busy || selected.length === 0;
+  });
+  form.querySelectorAll('button[data-action="complete"]').forEach((button) => {
+    button.disabled = busy || dirty || !allConfirmed;
+  });
+}
+
+function applyTransactionFilters() {
+  const visibleTypes = new Set(
+    [...document.querySelectorAll("[data-type-filter]:checked")].map((input) => input.dataset.typeFilter),
+  );
+  const showConfirmed = !!document.querySelector("[data-show-confirmed]")?.checked;
+  document.querySelectorAll("fieldset.txn").forEach((card) => {
+    const typeVisible = visibleTypes.has(card.dataset.txnType);
+    const confirmationVisible = showConfirmed || card.dataset.confirmed !== "true";
+    card.hidden = !typeVisible || !confirmationVisible;
+  });
+}
+
+function sortTransactions() {
+  const list = document.getElementById("txn-list");
+  const button = document.getElementById("sort-transactions");
+  if (!list || !button) return;
+  const mode = button.dataset.sort || "date";
+  const typeOrder = { expense: 0, customer_payment: 1, deposit: 2, transfer: 3 };
+  const cards = [...list.querySelectorAll("fieldset.txn")];
+  cards.sort((left, right) => {
+    if (mode === "type") {
+      const byType = (typeOrder[left.dataset.txnType] ?? 9) - (typeOrder[right.dataset.txnType] ?? 9);
+      if (byType) return byType;
+    } else {
+      const byDate = (left.dataset.txnDate || "").localeCompare(right.dataset.txnDate || "");
+      if (byDate) return byDate;
+    }
+    return Number(left.dataset.position) - Number(right.dataset.position);
+  });
+  cards.forEach((card) => list.append(card));
+  button.textContent = mode === "date" ? "Sort by Date" : "Sort by Type";
+  button.setAttribute("aria-pressed", "true");
+  applyTransactionFilters();
 }
 
 const VENDOR_DEFAULT_FIELDS = {
@@ -110,23 +172,85 @@ async function saveVendorDefault(prompt) {
 }
 
 document.addEventListener("change", (event) => {
+  if (event.target.matches("[data-type-filter], [data-show-confirmed]")) {
+    applyTransactionFilters();
+    return;
+  }
+  if (event.target.matches("[data-select-txn]")) {
+    updateToolbarState();
+    return;
+  }
+  if (event.target.matches("[data-confirm-toggle]")) {
+    if (reviewActionInFlight) {
+      event.target.checked = event.target.closest("fieldset.txn")?.dataset.confirmed === "true";
+      return;
+    }
+    const card = event.target.closest("fieldset.txn");
+    const selected = [...document.querySelectorAll("fieldset.txn")].filter(
+      (item) => item.querySelector("[data-select-txn]")?.checked,
+    );
+    const targets = card?.querySelector("[data-select-txn]")?.checked && selected.length ? selected : [card];
+    if (!card || !targets.length) return;
+    const confirmed = event.target.checked;
+    targets.forEach((item) => {
+      const toggle = item.querySelector("[data-confirm-toggle]");
+      if (toggle) toggle.checked = confirmed;
+    });
+    postReviewAction("confirm", collectRows(targets), {
+      confirmed,
+      ids: targets.map((item) => Number(item.dataset.txnId)),
+    });
+    return;
+  }
   const card = event.target.closest("fieldset.txn");
   if (!card) return;
+  mirrorChangedField(card, event.target);
   markDirty(card);
-  if (event.target.name === "txn_type") applyTypeVisibilityToForm(card);
+  if (event.target.name === "txn_type") {
+    card.dataset.txnType = event.target.value;
+    applyTypeVisibilityToForm(card);
+    applyTransactionFilters();
+  }
   maybePromptVendorDefault(card, event.target);
 });
 
 document.addEventListener("input", (event) => {
   const card = event.target.closest("fieldset.txn");
-  if (card) markDirty(card);
+  if (!card || event.target.matches("[data-select-txn], [data-confirm-toggle]")) return;
+  mirrorChangedField(card, event.target);
+  markDirty(card);
 });
+
+function mirrorChangedField(sourceCard, source) {
+  if (!source.name || source.matches("[data-select-txn], [data-confirm-toggle]")) return;
+  if (source.type === "radio" && !source.checked) return;
+  const field = source.dataset.field || source.name;
+  if (!sourceCard.querySelector("[data-select-txn]")?.checked) return;
+  const selected = [...document.querySelectorAll("fieldset.txn")].filter(
+    (card) => card !== sourceCard && card.querySelector("[data-select-txn]")?.checked,
+  );
+  selected.forEach((card) => {
+    const targets = [...card.querySelectorAll("[name]")].filter(
+      (element) => (element.dataset.field || element.name) === field,
+    );
+    targets.forEach((target) => {
+      if (source.type === "radio") target.checked = target.value === source.value;
+      else target.value = source.value;
+    });
+    if (source.name === "txn_type") {
+      card.dataset.txnType = source.value;
+      applyTypeVisibilityToForm(card);
+    }
+    markDirty(card);
+  });
+}
 
 function setStickyBusy(activeButton, busy) {
   const form = document.getElementById("review-actions");
   if (!form) return;
+  form.dataset.busy = String(busy);
+  document.querySelectorAll(".txn input, .txn select").forEach((input) => { input.disabled = busy; });
   form.querySelectorAll("button[data-action]").forEach((button) => {
-    button.disabled = busy;
     const idle = button.querySelector("[data-idle-label]");
     const busyLabel = button.querySelector("[data-busy-label]");
     const showBusy = busy && button === activeButton;
@@ -134,34 +258,34 @@ function setStickyBusy(activeButton, busy) {
     if (busyLabel) busyLabel.hidden = !showBusy;
   });
   form.setAttribute("aria-busy", String(busy));
-  const finalized = form.querySelector("#finalized");
-  if (finalized) finalized.disabled = busy;
-  // Re-apply the unsaved-changes state so Refresh Matches stays greyed out after a
-  // failed save (edits still dirty) instead of being re-enabled with the others.
-  if (!busy) updateUnsavedNotice();
+  updateToolbarState();
 }
 
-function collectDirtyRows() {
-  return [...document.querySelectorAll('fieldset.txn[data-dirty="1"]')].map((card) => {
+function collectRows(cards) {
+  return cards.map((card) => {
     const row = { id: Number(card.dataset.txnId) };
-    card.querySelectorAll("[name]").forEach((el) => {
+    card.querySelectorAll(".txn-head [name], .txn-fields [name]").forEach((el) => {
       if (el.type === "radio" && !el.checked) return;
-      row[el.name] = el.value;
+      row[el.dataset.field || el.name] = el.value;
     });
     return row;
   });
 }
 
+function collectDirtyRows() {
+  return collectRows([...document.querySelectorAll('fieldset.txn[data-dirty="1"]')]);
+}
+
 let reviewActionInFlight = false;
 
-async function postReviewAction(action, rows, { confirm = false, finalized = false } = {}) {
+async function postReviewAction(action, rows, extra = {}) {
   const form = document.getElementById("review-actions");
   if (!form || reviewActionInFlight) return null;
   reviewActionInFlight = true;
   const button = form.querySelector('button[data-action="' + action + '"]');
   setStickyBusy(button, true);
   const body = new FormData();
-  body.set("payload", JSON.stringify({ action, rows, confirm, finalized }));
+  body.set("payload", JSON.stringify({ action, rows, ...extra }));
   try {
     const response = await fetch(form.action, { method: "POST", body });
     const payload = await response.json();
@@ -173,10 +297,8 @@ async function postReviewAction(action, rows, { confirm = false, finalized = fal
       const wrap = document.getElementById("review-list-wrap");
       if (wrap) wrap.innerHTML = payload.html;
       applyTypeVisibility(document);
+      sortTransactions();
       updateUnsavedNotice();
-    }
-    if (action === "save_close" && finalized && !confirm && payload.ready_to_finalize) {
-      document.getElementById("finalize-dialog")?.showModal();
     }
     return payload;
   } catch (error) {
@@ -194,20 +316,32 @@ async function postReviewAction(action, rows, { confirm = false, finalized = fal
 document.getElementById("review-actions")?.addEventListener("click", async (event) => {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
-  // Defence in depth: the button is disabled while dirty, but never send a refresh
-  // with unsaved rows even if a click somehow reaches this handler.
   if (button.dataset.action === "recheck" && anyDirty()) return;
-  const finalized = button.dataset.action === "save_close" && !!document.getElementById("finalized")?.checked;
-  await postReviewAction(button.dataset.action, collectDirtyRows(), { finalized });
+  if (button.dataset.action === "complete") {
+    const cards = [...document.querySelectorAll("fieldset.txn")];
+    if (anyDirty() || !cards.length || cards.some((card) => card.dataset.confirmed !== "true")) return;
+    await postReviewAction("complete", []);
+  } else if (button.dataset.action === "close") {
+    await postReviewAction("close", collectDirtyRows());
+  } else if (button.dataset.action === "confirm_selected") {
+    const selected = [...document.querySelectorAll("fieldset.txn")].filter(
+      (card) => card.querySelector("[data-select-txn]")?.checked,
+    );
+    if (selected.length) {
+      await postReviewAction("confirm", collectRows(selected), {
+        confirmed: true,
+        ids: selected.map((card) => Number(card.dataset.txnId)),
+      });
+    }
+  } else if (button.dataset.action === "recheck") {
+    await postReviewAction("recheck", []);
+  }
 });
 
-document.getElementById("finalize-no")?.addEventListener("click", () => {
-  document.getElementById("finalize-dialog")?.close();
-});
-
-document.getElementById("finalize-yes")?.addEventListener("click", async () => {
-  document.getElementById("finalize-dialog")?.close();
-  await postReviewAction("save_close", [], { confirm: true, finalized: true });
+document.getElementById("sort-transactions")?.addEventListener("click", (event) => {
+  const button = event.currentTarget;
+  button.dataset.sort = button.dataset.sort === "date" ? "type" : "date";
+  sortTransactions();
 });
 
 document.getElementById("vendor-default-no")?.addEventListener("click", () => {
@@ -243,6 +377,9 @@ window.addEventListener("beforeunload", (event) => {
     event.returnValue = "";
   }
 });
+
+sortTransactions();
+updateUnsavedNotice();
 
 document.addEventListener("htmx:afterSettle", (event) => {
   const target = event.detail.target;

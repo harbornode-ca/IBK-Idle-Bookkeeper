@@ -7,7 +7,15 @@
 </label>
 {%- endmacro %}
 {% set error = errors.get(row.id) %}
-<fieldset class="txn{% if row.problems %} has-problems{% endif %}" id="txn-{{ row.id }}" data-txn-id="{{ row.id }}">
+<fieldset class="txn{% if row.problems %} has-problems{% endif %}" id="txn-{{ row.id }}" data-txn-id="{{ row.id }}" data-txn-date="{{ row.txn_date }}" data-txn-type="{{ row.txn_type }}" data-position="{{ row.position }}" data-confirmed="{{ 'true' if row.confirmed else 'false' }}">
+  <div class="txn-topline">
+    <label class="txn-select"><input type="checkbox" data-select-txn aria-label="Select transaction {{ row.position }}"> Select</label>
+    <label class="switch-label txn-confirm">
+      <span>Confirm</span>
+      <input type="checkbox" data-confirm-toggle{% if row.confirmed %} checked{% endif %} aria-label="Confirm transaction {{ row.position }}">
+      <span class="switch"></span>
+    </label>
+  </div>
   <div class="txn-head">
     <span class="txn-pos">#{{ row.position }}</span>
     <span class="dirty-tag" data-dirty-tag hidden>Unsaved changes</span>
@@ -41,8 +49,8 @@
       {% if account_kind == "bank" %}
       <fieldset class="radios">
         <legend>Direction</legend>
-        <label><input type="radio" name="direction" value="sending"{% if row.direction == "sending" %} checked{% endif %}> Sending</label>
-        <label><input type="radio" name="direction" value="receiving"{% if row.direction == "receiving" %} checked{% endif %}> Receiving</label>
+        <label><input type="radio" name="direction-{{ row.id }}" data-field="direction" value="sending"{% if row.direction == "sending" %} checked{% endif %}> Sending</label>
+        <label><input type="radio" name="direction-{{ row.id }}" data-field="direction" value="receiving"{% if row.direction == "receiving" %} checked{% endif %}> Receiving</label>
       </fieldset>
       {% else %}
       <p class="muted small">Payment to this card. Enter the amount as a negative number.</p>

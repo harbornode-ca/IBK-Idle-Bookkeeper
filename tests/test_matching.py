@@ -6,7 +6,7 @@ from ibk.services import statements as service
 from ibk.services.clients import create_client
 from ibk.services.decisions import Choice
 from ibk.services.ai_errors import AIServiceError
-from ibk.services.matching import AIServices, Matcher, learn
+from ibk.services.matching import AIServices, Matcher, learn, learn_type
 from ibk.services.chat_matching import ChatMatchingClient
 from ibk.services.decisions import DecisionClient
 from ibk.services.matching import NO_MATCH_OPTION
@@ -374,3 +374,312 @@ def test_matching_clients_default_to_ten_second_timeout():
     chat = ChatMatchingClient("https://example.test/v1", "k", "m")
     assert decision.client.timeout.read == 10.0
     assert chat.client.timeout.read == 10.0
+
+
+# ---- Near-identical rows, refunds, and cheque details -------------------------
+
+
+def _analyse(db, client_id, tmp_path, payload, reference="R"):
+    from conftest import FakeExtractor
+
+    [statement] = service.create_uploads(
+        db, tmp_path / "up", 50 * 1024 * 1024, client_id, "Chequing", reference, [("a.pdf", pdf_bytes())]
+    )
+    document = {
+        "period_start": "2026-11-01",
+        "period_end": "2026-11-30",
+        "transactions": payload,
+    }
+    service.process(db, statement, FakeExtractor(document), "", ai())
+    return statement
+
+
+def _save(db, client_id, statement, row, vendor="Rick's Office Superstore", expense="Supplies:Office"):
+    form = {"txn_type": "expense", "txn_date": row.txn_date, "amount": row.amount, "description": row.description,
+            "vendor": vendor, "expense_account": expense, "tax_code": ""}
+    service.update_transaction(db, client_id, statement, row.id, form, ai())
+
+
+def _rows(db, client_id, statement):
+    return {row.id: row for row in service.review_page(db, client_id, statement).rows}
+
+
+def test_learned_rule_matches_a_near_identical_description(db, client_id):
+    learn(db, client_id, "vendor", "ZZTOP MACHINE 5Q33P6AG0 TORONTO ON", "Rick's Office Superstore")
+    found = Matcher(db, client_id).suggest("vendor", "ZZTOP MACHINE 5R2LR2Y32 TORONTO ON", VENDORS)
+    assert (found.target, found.source) == ("Rick's Office Superstore", "similar")
+    assert 0 < found.score < 100
+
+
+def test_learned_rule_needs_a_meaningful_prefix(db, client_id):
+    learn(db, client_id, "vendor", "THE HOME DEPOT 7234", "Rick's Office Superstore")
+    assert Matcher(db, client_id).suggest("vendor", "THE HOME HARDWARE 12", VENDORS) is None
+
+
+def test_generic_banking_words_are_not_learned(db, client_id):
+    learn(db, client_id, "vendor", "CHQ 2211", "Rick's Office Superstore")
+    assert db.execute("SELECT COUNT(*) FROM match_rules").fetchone()[0] == 0
+    assert Matcher(db, client_id).suggest("vendor", "CHQ 2212", VENDORS) is None
+
+
+def test_archived_target_does_not_hide_another_rule(db, client_id):
+    learn(db, client_id, "vendor", "ZZTOP MACHINE 5Q33P6AG0 TORONTO ON", "Accounting Cycle")
+    learn(db, client_id, "vendor", "ZZTOP MACHINE", "Rick's Office Superstore")
+    found = Matcher(db, client_id).suggest(
+        "vendor", "ZZTOP MACHINE 5Q33P6AG0 TORONTO ON", ["Rick's Office Superstore"]
+    )
+    assert found.target == "Rick's Office Superstore"
+
+
+def test_refresh_applies_a_saved_match_to_a_near_identical_row(db, client_id, tmp_path):
+    statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "ZZTOP MACHINE 5Q33P6AG0 TORONTO ON", "amount": -10.0},
+        {"date": "2026-11-02", "description": "ZZTOP MACHINE 5R2LR2Y32 TORONTO ON", "amount": -12.0},
+    ])
+    first, second = service.review_page(db, client_id, statement).rows
+    _save(db, client_id, statement, first)
+    after = _rows(db, client_id, statement)
+    assert after[second.id].vendor == "Rick's Office Superstore"
+    assert "similar description" in after[second.id].match_note
+
+
+def test_refresh_turns_a_taught_refund_into_an_expense(db, client_id, tmp_path):
+    statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "SUPERSTORE CREDIT 101", "amount": 50.0},
+        {"date": "2026-11-02", "description": "SUPERSTORE CREDIT 102", "amount": 77.0},
+    ])
+    first, second = service.review_page(db, client_id, statement).rows
+    assert second.txn_type == "customer_payment"
+    _save(db, client_id, statement, first)
+    after = _rows(db, client_id, statement)
+    assert after[second.id].txn_type == "expense"
+    assert after[second.id].vendor == "Rick's Office Superstore"
+    assert "Refund" in " ".join(after[second.id].flags)
+
+
+def test_refresh_keeps_a_customer_payment_when_the_customer_matches(db, client_id, tmp_path):
+    statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "E-TRANSFER KITCHENER BLADES 77", "amount": 300.0},
+    ])
+    learn(db, client_id, "vendor", "E-TRANSFER KITCHENER BLADES 77", "Rick's Office Superstore")
+    learn(db, client_id, "expense_account", "E-TRANSFER KITCHENER BLADES 77", "Supplies:Office")
+    service.refresh_suggestions(db, client_id, statement, ai=None)
+    [row] = service.review_page(db, client_id, statement).rows
+    assert row.txn_type == "customer_payment"
+    assert row.customer == "Kitchener Blades"
+
+
+def test_cheque_notes_are_used_for_matching(db, client_id, tmp_path):
+    statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "CHQ #2211", "amount": -50.0,
+         "cheque_number": "2211", "notes": "Rick's Office Superstore"},
+    ])
+    [row] = service.review_page(db, client_id, statement).rows
+    assert row.vendor == "Rick's Office Superstore"
+    assert "name in description" in row.match_note
+
+
+def test_a_cheque_number_reuses_confirmed_fields(db, client_id, tmp_path):
+    statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "CHQ #3300", "amount": -50.0, "cheque_number": "3300"},
+        {"date": "2026-11-02", "description": "CHEQUE CLEARING 3300", "amount": -50.0, "cheque_number": "3300"},
+    ])
+    first, second = service.review_page(db, client_id, statement).rows
+    _save(db, client_id, statement, first)
+    after = _rows(db, client_id, statement)
+    assert after[second.id].vendor == "Rick's Office Superstore"
+    assert "same cheque number" in after[second.id].match_note
+
+
+def test_a_cheque_number_reuses_fields_across_statements(db, client_id, tmp_path):
+    first_statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-10-01", "description": "CHQ #4400", "amount": -50.0, "cheque_number": "4400"},
+    ], reference="One")
+    second_statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "CHEQUE 4400 CLEARED", "amount": -50.0, "cheque_number": "4400"},
+    ], reference="Two")
+    [first] = service.review_page(db, client_id, first_statement).rows
+    _save(db, client_id, first_statement, first)
+    service.refresh_suggestions(db, client_id, second_statement, ai=None)
+    [second] = service.review_page(db, client_id, second_statement).rows
+    assert second.vendor == "Rick's Office Superstore"
+
+
+# ---- Learned transaction types ------------------------------------------------
+
+
+def _save_as(db, client_id, statement, row, txn_type, **fields):
+    form = {"txn_type": txn_type, "txn_date": row.txn_date, "amount": row.amount, "description": row.description}
+    form.update(fields)
+    service.update_transaction(db, client_id, statement, row.id, form, ai())
+
+
+def test_a_changed_type_is_reused_when_the_statement_is_analysed_again(db, client_id, tmp_path):
+    statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "E-TRANSFER KITCHENER BLADES 77", "amount": 300.0},
+    ])
+    [first] = service.review_page(db, client_id, statement).rows
+    assert first.txn_type == "customer_payment"
+    _save_as(db, client_id, statement, first, "expense",
+             vendor="Rick's Office Superstore", expense_account="Supplies:Office")
+
+    later = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-12-01", "description": "E-TRANSFER KITCHENER BLADES 88", "amount": 300.0},
+    ])
+    [second] = service.review_page(db, client_id, later).rows
+    assert second.txn_type == "expense"
+    assert second.vendor == "Rick's Office Superstore"
+
+
+def test_a_changed_type_is_reused_on_a_deposit_row(db, client_id, tmp_path):
+    statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "DEPOSIT CASH 77", "amount": 40.0},
+        {"date": "2026-12-01", "description": "DEPOSIT CASH 88", "amount": 40.0},
+    ])
+    first, second = service.review_page(db, client_id, statement).rows
+    assert first.txn_type == second.txn_type == "deposit"
+    _save_as(db, client_id, statement, first, "expense",
+             vendor="Rick's Office Superstore", expense_account="Supplies:Office")
+    after = _rows(db, client_id, statement)
+    assert after[second.id].txn_type == "expense"
+    assert after[second.id].vendor == "Rick's Office Superstore"
+
+
+def test_a_changed_type_is_reused_on_a_transfer_row(db, client_id, tmp_path):
+    statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "PAYMENT THANK YOU 9981", "amount": -500.0},
+        {"date": "2026-12-01", "description": "PAYMENT THANK YOU 9982", "amount": -500.0},
+    ])
+    first, second = service.review_page(db, client_id, statement).rows
+    assert first.txn_type == second.txn_type == "transfer"
+    _save_as(db, client_id, statement, first, "expense")
+    after = _rows(db, client_id, statement)
+    assert after[second.id].txn_type == "expense"
+
+
+def test_a_changed_type_to_customer_payment_is_reused(db, client_id, tmp_path):
+    statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "STORE REFUND 101", "amount": 50.0},
+        {"date": "2026-12-01", "description": "STORE REFUND 102", "amount": 50.0},
+    ])
+    first, second = service.review_page(db, client_id, statement).rows
+    assert first.txn_type == second.txn_type == "expense"
+    _save_as(db, client_id, statement, first, "customer_payment", customer="Kitchener Blades")
+    after = _rows(db, client_id, statement)
+    assert after[second.id].txn_type == "customer_payment"
+    assert after[second.id].customer == "Kitchener Blades"
+
+
+def test_a_changed_type_to_transfer_is_reused(db, client_id, tmp_path):
+    statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "ZZTOP MACHINE 555", "amount": -20.0},
+        {"date": "2026-12-01", "description": "ZZTOP MACHINE 666", "amount": -20.0},
+    ])
+    first, second = service.review_page(db, client_id, statement).rows
+    assert first.txn_type == second.txn_type == "expense"
+    _save_as(db, client_id, statement, first, "transfer", transfer_account="Credit Cards:Visa")
+    after = _rows(db, client_id, statement)
+    assert after[second.id].txn_type == "transfer"
+    assert after[second.id].direction == "sending"
+
+
+def test_a_type_saved_by_hand_is_not_overridden_by_a_rule(db, client_id, tmp_path):
+    statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "MANUAL CHECK 1", "amount": -10.0},
+        {"date": "2026-12-01", "description": "MANUAL CHECK 2", "amount": -10.0},
+    ])
+    first, second = service.review_page(db, client_id, statement).rows
+    _save_as(db, client_id, statement, second, "deposit")
+    _save_as(db, client_id, statement, first, "expense",
+             vendor="Rick's Office Superstore", expense_account="Supplies:Office")
+    after = _rows(db, client_id, statement)
+    assert after[second.id].txn_type == "deposit"
+
+
+def test_a_learned_type_is_skipped_when_the_sign_does_not_fit(db, client_id, tmp_path):
+    statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "KITCHENER BLADES 77", "amount": 100.0},
+    ])
+    [first] = service.review_page(db, client_id, statement).rows
+    _save_as(db, client_id, statement, first, "customer_payment", customer="Kitchener Blades")
+
+    later = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-12-01", "description": "KITCHENER BLADES 88", "amount": -100.0},
+    ])
+    [second] = service.review_page(db, client_id, later).rows
+    assert second.txn_type == "expense"
+
+
+def test_field_history_decides_the_type_of_a_deposit_row(db, client_id, tmp_path):
+    statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "DEPOSIT ZZTOP MACHINE 77", "amount": 40.0},
+    ])
+    [row] = service.review_page(db, client_id, statement).rows
+    assert row.txn_type == "deposit"
+    learn(db, client_id, "vendor", "DEPOSIT ZZTOP MACHINE 77", "Rick's Office Superstore")
+    learn(db, client_id, "expense_account", "DEPOSIT ZZTOP MACHINE 77", "Supplies:Office")
+    service.refresh_suggestions(db, client_id, statement, ai=None)
+    [after] = service.review_page(db, client_id, statement).rows
+    assert after.txn_type == "expense"
+    assert after.vendor == "Rick's Office Superstore"
+
+
+def test_field_history_decides_the_type_of_an_expense_row(db, client_id, tmp_path):
+    statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "STORE REFUND 101", "amount": 50.0},
+    ])
+    [row] = service.review_page(db, client_id, statement).rows
+    assert row.txn_type == "expense"
+    learn(db, client_id, "customer", "STORE REFUND 101", "Kitchener Blades")
+    service.refresh_suggestions(db, client_id, statement, ai=None)
+    [after] = service.review_page(db, client_id, statement).rows
+    assert after.txn_type == "customer_payment"
+    assert after.customer == "Kitchener Blades"
+
+
+def test_the_same_cheque_number_decides_the_type_across_statements(db, client_id, tmp_path):
+    transfer_statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "PAYMENT THANK YOU 5500", "amount": -50.0, "cheque_number": "5500"},
+    ], reference="Two")
+    [transfer] = service.review_page(db, client_id, transfer_statement).rows
+    assert transfer.txn_type == "transfer"
+
+    cheque_statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-10-01", "description": "CHQ #5500", "amount": -50.0, "cheque_number": "5500"},
+    ], reference="One")
+    [cheque] = service.review_page(db, client_id, cheque_statement).rows
+    _save_as(db, client_id, cheque_statement, cheque, "expense",
+             vendor="Rick's Office Superstore", expense_account="Supplies:Office")
+
+    service.refresh_suggestions(db, client_id, transfer_statement, ai=None)
+    [after] = service.review_page(db, client_id, transfer_statement).rows
+    assert after.txn_type == "expense"
+    assert after.vendor == "Rick's Office Superstore"
+
+
+def test_a_type_saved_by_hand_is_not_overridden_by_field_history(db, client_id, tmp_path):
+    statement = _analyse(db, client_id, tmp_path, [
+        {"date": "2026-11-01", "description": "ZZTOP MACHINE 1", "amount": -10.0},
+    ])
+    [row] = service.review_page(db, client_id, statement).rows
+    _save_as(db, client_id, statement, row, "deposit")
+    db.execute("DELETE FROM match_type_rules")
+    db.commit()
+    learn(db, client_id, "vendor", "ZZTOP MACHINE 1", "Rick's Office Superstore")
+    learn(db, client_id, "expense_account", "ZZTOP MACHINE 1", "Supplies:Office")
+    service.refresh_suggestions(db, client_id, statement, ai=None)
+    [after] = service.review_page(db, client_id, statement).rows
+    assert after.txn_type == "deposit"
+
+
+def test_learned_type_matches_a_near_identical_description(db, client_id):
+    learn_type(db, client_id, "ZZTOP MACHINE 5Q33P6AG0 TORONTO ON", "transfer")
+    assert Matcher(db, client_id).learned_type("ZZTOP MACHINE 5R2LR2Y32 TORONTO ON") == "transfer"
+    assert Matcher(db, client_id).learned_type("SOMETHING ELSE") is None
+
+
+def test_a_short_generic_type_pattern_is_not_learned(db, client_id):
+    learn_type(db, client_id, "CHQ 2211", "transfer")
+    assert db.execute("SELECT COUNT(*) FROM match_type_rules").fetchone()[0] == 0
+    learn_type(db, client_id, "PAYMENT THANK YOU 1", "expense")
+    assert db.execute("SELECT COUNT(*) FROM match_type_rules").fetchone()[0] == 1

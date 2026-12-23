@@ -37,9 +37,11 @@ def review_action(ai_client, client_id, statement, action, rows=None, confirm=Fa
 
 
 def finalize_statement(ai_client, client_id, statement):
-    first = review_action(ai_client, client_id, statement, "save_close", finalized=True)
-    assert first.json()["ready_to_finalize"] is True
-    return review_action(ai_client, client_id, statement, "save_close", confirm=True, finalized=True)
+    page = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    ids = [int(value) for value in re.findall(r'data-txn-id="(\d+)"', page)]
+    confirmed = review_action(ai_client, client_id, statement, "confirm", ids=ids, confirmed=True)
+    assert confirmed.json()["ok"] is True
+    return review_action(ai_client, client_id, statement, "complete")
 
 
 def review_links(ai_client, client_id):
@@ -146,17 +148,24 @@ def finish_review(ai_client, client_id, statement):
     assert response.json()["ok"] is True
 
 
-def test_incomplete_finalized_save_close_shows_problems_then_success_redirects(ai_client):
+def test_complete_requires_all_rows_confirmed_and_valid(ai_client):
     client_id = make_client(ai_client)
     import_lists(ai_client, client_id)
     upload_statement(ai_client, client_id)
     [statement] = review_links(ai_client, client_id)
 
-    response = review_action(ai_client, client_id, statement, "save_close", finalized=True)
+    response = review_action(ai_client, client_id, statement, "complete")
     payload = response.json()
     assert payload["ok"] is False and payload["ready_to_finalize"] is False
-    assert "Not finalized" in payload["html"]
+    assert "Confirm every transaction" in payload["html"]
     assert "redirect" not in payload
+
+    page = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    ids = [int(value) for value in re.findall(r'data-txn-id="(\d+)"', page)]
+    review_action(ai_client, client_id, statement, "confirm", ids=ids, confirmed=True)
+    invalid = review_action(ai_client, client_id, statement, "complete")
+    assert invalid.json()["ok"] is False
+    assert "Review cannot be completed" in invalid.json()["html"]
 
     review = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
     assert ">Analyzed</span>" in review
@@ -437,28 +446,31 @@ def test_sticky_buttons_have_updating_state(ai_client):
     [statement] = review_links(ai_client, client_id)
     page = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
     assert "data-update" not in page
-    # Left-to-right: Save, Refresh Matches, center unsaved notice, Finalized? checkbox, Save & Close.
+    # Refresh and sort lead the toolbar, followed by type filters and completion controls.
     bar = page.split('id="review-actions"')[1].split("</form>")[0]
-    assert bar.index('data-action="save"') < bar.index('data-action="recheck"')
-    assert bar.index('data-action="recheck"') < bar.index("data-unsaved-notice")
-    assert bar.index("data-unsaved-notice") < bar.index('id="finalized"')
-    assert bar.index('id="finalized"') < bar.index('data-action="save_close"')
+    assert bar.index('data-action="recheck"') < bar.index('id="sort-transactions"')
+    assert bar.index('id="sort-transactions"') < bar.index('data-type-filter="expense"')
+    assert bar.index('data-type-filter="transfer"') < bar.index('data-action="confirm_selected"')
+    assert bar.index("data-show-confirmed") < bar.index('data-action="close"')
+    assert bar.index('data-action="close"') < bar.index('data-action="complete"')
     assert "Refresh Matches" in page and "Recheck Matches" not in page
-    assert ">Save</span>" in page and "Save &amp; Close" in page
+    assert "Sort by Date" in page and "Confirm Selected" in page
+    assert "Save &amp; Close" not in page and ">Save</span>" not in page
     assert 'data-action="submit"' not in page and ">Submit</span>" not in page
-    assert 'id="finalized"' in page and "Finalized?" in page
-    assert 'id="finalized" name="finalized">' in page  # unchecked while Analyzed
-    assert 'id="finalize-dialog"' in page and "Finalize statement?" in page
+    assert 'data-action="complete"' in page and 'data-action="close"' in page
+    assert 'data-confirm-toggle' in page and 'data-select-txn' in page
+    assert "Show Completed" in page
+    assert "finalize-dialog" not in page
     assert "Export IIF" not in page
     script = ai_client.get("/static/js/app.js").text
     assert "setStickyBusy" in script and "data-busy-label" in script
     assert "collectDirtyRows" in script
     assert "updateUnsavedNotice" in script and "data-unsaved-notice" in script
-    assert "finalize-dialog" in script and "ready_to_finalize" in script
-    # Refresh Matches is greyed out while edits are unsaved (Save first).
-    assert 'button[data-action="recheck"]' in script
-    assert "recheck.disabled = dirty" in script
-    assert "Save your changes first" in script
+    assert "sortTransactions" in script and "applyTransactionFilters" in script
+    # Refresh Matches is unavailable while edits are unsaved until card confirmation/save.
+    assert 'form.querySelector(\'[data-action="recheck"]\')' in script
+    assert "recheck.disabled = busy || dirty" in script
+    assert "Confirm or close to save your changes first" in script
 
 
 def test_recheck_endpoint_reruns_pending_rows(ai_client, tmp_path):
@@ -534,13 +546,57 @@ def test_credit_payment_row_hides_other_field_groups(ai_client):
     assert "?v=" in page  # cache-busted css/js URLs
 
 
-def test_save_close_saves_without_changing_status(ai_client):
+def test_confirming_multiple_transfers_preserves_each_direction(ai_client):
+    client_id = make_client(ai_client, "TransferDirections")
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id)
+    [statement] = review_links(ai_client, client_id)
+    page = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+
+    def card_for(html, description):
+        cards = re.split(r'(?=<fieldset class="txn)', html)
+        return next(card for card in cards if description in card)
+
+    def transfer_row(card, direction):
+        return {
+            "id": int(re.search(r'data-txn-id="(\d+)"', card).group(1)),
+            "txn_type": "transfer",
+            "txn_date": re.search(r'name="txn_date" value="([^"]+)"', card).group(1),
+            "amount": re.search(r'name="amount" value="([^"]+)"', card).group(1),
+            "description": re.search(r'name="description" value="([^"]+)"', card).group(1),
+            "transfer_account": "Credit Cards:Visa",
+            "direction": direction,
+        }
+
+    sending = transfer_row(card_for(page, "PAYMENT THANK YOU"), "sending")
+    receiving = transfer_row(card_for(page, "E-TRANSFER KITCHENER BLADES"), "receiving")
+    rows = [sending, receiving]
+    response = review_action(
+        ai_client,
+        client_id,
+        statement,
+        "confirm",
+        rows=rows,
+        confirmed=True,
+        ids=[row["id"] for row in rows],
+    )
+    assert response.json()["ok"] is True
+
+    saved_html = response.json()["html"]
+    for row, direction in ((sending, "sending"), (receiving, "receiving")):
+        card = card_for(saved_html, row["description"])
+        assert f'name="direction-{row["id"]}" data-field="direction" value="{direction}" checked' in card
+        assert f'data-confirm-toggle checked aria-label="Confirm transaction' in card
+    assert f'name="direction-{sending["id"]}"' != f'name="direction-{receiving["id"]}"'
+
+
+def test_close_saves_without_changing_status(ai_client):
     client_id = make_client(ai_client, "CloseOnly")
     import_lists(ai_client, client_id)
     upload_statement(ai_client, client_id, reference="STMT CLOSE")
     [statement] = review_links(ai_client, client_id)
 
-    response = review_action(ai_client, client_id, statement, "save_close")
+    response = review_action(ai_client, client_id, statement, "close")
     payload = response.json()
     assert payload["ok"] is True
     assert payload["redirect"] == f"/clients/{client_id}/statements"
@@ -549,7 +605,27 @@ def test_save_close_saves_without_changing_status(ai_client):
     assert ">Analyzed</span>" in review
 
 
-def test_finalized_save_close_saves_before_confirmation(ai_client):
+def test_close_saves_dirty_edits_as_unconfirmed(ai_client):
+    client_id = make_client(ai_client, "CloseWithEdits")
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id, reference="STMT CLOSE EDIT")
+    [statement] = review_links(ai_client, client_id)
+    page = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    txn_id = int(re.search(r'data-txn-id="(\d+)"', page).group(1))
+
+    response = review_action(ai_client, client_id, statement, "close", rows=[{
+        "id": txn_id, "txn_type": "expense", "txn_date": "2026-11-03", "amount": "-120",
+        "description": "Saved before close", "vendor": "Rick's Office Superstore",
+        "expense_account": "Supplies:Office", "tax_code": "",
+    }])
+    assert response.json()["redirect"] == f"/clients/{client_id}/statements"
+    reopened = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    card = reopened.split(f'id="txn-{txn_id}"')[1].split("</fieldset>")[0]
+    assert "Saved before close" in card
+    assert 'data-confirm-toggle aria-label="Confirm transaction 1"' in card
+
+
+def test_confirming_cards_saves_them_and_complete_requires_all_cards(ai_client):
     client_id = make_client(ai_client, "SubmitSave")
     import_lists(ai_client, client_id)
     upload_statement(ai_client, client_id, reference="STMT SUBMITSAVE")
@@ -563,22 +639,28 @@ def test_finalized_save_close_saves_before_confirmation(ai_client):
     amount = re.search(r'name="amount" value="([^"]+)"', first_card).group(1)
     description = re.search(r'name="description" value="([^"]+)"', first_card).group(1)
 
-    step1 = review_action(ai_client, client_id, statement, "save_close", finalized=True, rows=[{
+    step1 = review_action(ai_client, client_id, statement, "confirm", confirmed=True, ids=[int(txn_id)], rows=[{
         "id": int(txn_id), "txn_type": "expense", "txn_date": date, "amount": amount,
         "description": description, "vendor": "Accounting Cycle",
         "expense_account": "Supplies:Office", "tax_code": ""}])
-    assert step1.json()["ready_to_finalize"] is True
+    assert step1.json()["ok"] is True
 
-    # The edit is already saved, but the statement is not Reviewed until confirmation.
+    # The edit is saved on the card, but the statement isn't complete until every card is confirmed.
     review = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
     card = review.split(f'id="txn-{txn_id}"')[1].split("</fieldset>")[0]
     assert '<option value="Accounting Cycle" selected>' in card
+    assert "data-confirm-toggle checked" in card
     assert ">Analyzed</span>" in review
 
-    confirmed = review_action(ai_client, client_id, statement, "save_close", confirm=True, finalized=True)
+    ids = [int(value) for value in re.findall(r'data-txn-id="(\d+)"', review)]
+    blocked = review_action(ai_client, client_id, statement, "complete")
+    assert blocked.json()["ok"] is False
+    assert "Confirm every transaction" in blocked.json()["html"]
+    review_action(ai_client, client_id, statement, "confirm", ids=ids, confirmed=True)
+    confirmed = review_action(ai_client, client_id, statement, "complete")
     assert confirmed.json()["redirect"] == f"/clients/{client_id}/statements"
     assert "Reviewed" in ai_client.get(f"/clients/{client_id}/statements").text
 
-    # Reopening a Reviewed statement pre-checks Finalized?.
+    # Reopening a Reviewed statement retains its per-transaction confirmation state.
     review = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
-    assert 'id="finalized" name="finalized" checked>' in review
+    assert len(re.findall(r'data-confirm-toggle checked', review)) == len(ids)

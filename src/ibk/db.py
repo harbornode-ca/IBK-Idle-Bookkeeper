@@ -18,8 +18,20 @@ def connect(path: Path) -> sqlite3.Connection:
 
 
 def init_db(path: Path) -> None:
-    """Create the current schema if needed. Existing older databases are not upgraded."""
+    """Create or upgrade the database schema."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with closing(connect(path)) as conn:
         conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(statement_transactions)")}
+        if "confirmed" not in columns:
+            conn.execute(
+                "ALTER TABLE statement_transactions ADD COLUMN confirmed INTEGER NOT NULL DEFAULT 0 "
+                "CHECK (confirmed IN (0, 1))"
+            )
+            # Rows in already reviewed/exported statements were implicitly confirmed by
+            # the previous review workflow; preserve that state during the upgrade.
+            conn.execute(
+                "UPDATE statement_transactions SET confirmed = 1 WHERE statement_id IN "
+                "(SELECT id FROM statements WHERE status IN ('reviewed', 'completed'))"
+            )
         conn.commit()
