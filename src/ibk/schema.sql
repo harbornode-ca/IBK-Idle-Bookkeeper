@@ -1,21 +1,22 @@
--- Current base schema. Existing databases from earlier releases are archived
--- and rejected; this schema is only installed into a fresh database.
+-- Current base schema. Version 2 databases are upgraded in place; older or
+-- unknown databases are archived and rejected.
 
 CREATE TABLE IF NOT EXISTS app_meta (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
 
-INSERT OR IGNORE INTO app_meta (key, value) VALUES ('schema_version', '2');
+INSERT OR IGNORE INTO app_meta (key, value) VALUES ('schema_version', '3');
 
 CREATE TABLE IF NOT EXISTS users (
-    id               INTEGER PRIMARY KEY,
-    email            TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    password_hash    TEXT NOT NULL,
-    is_platform_admin INTEGER NOT NULL DEFAULT 0 CHECK (is_platform_admin IN (0, 1)),
-    active           INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
-    created_at       TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at       TEXT NOT NULL DEFAULT (datetime('now'))
+    id                   INTEGER PRIMARY KEY,
+    email                TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash        TEXT NOT NULL,
+    is_platform_admin    INTEGER NOT NULL DEFAULT 0 CHECK (is_platform_admin IN (0, 1)),
+    active               INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+    must_change_password INTEGER NOT NULL DEFAULT 0 CHECK (must_change_password IN (0, 1)),
+    created_at           TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at           TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS single_platform_admin

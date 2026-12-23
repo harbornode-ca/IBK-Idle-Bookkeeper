@@ -6,7 +6,7 @@ IBK helps a bookkeeper turn bank and credit card statements into QuickBooks Desk
 
 ## Status
 
-Version 0.4.0 adds authentication and isolated workspaces to the full bookkeeping workflow:
+Version 0.4.1 adds first-run administrator setup on top of the authentication and isolated workspaces added in 0.4.0:
 
 1. Create a client and import the QuickBooks lists (IIF). Review the differences before applying.
 2. Adjust the lists in QuickBooks Settings and set the statement settings (IIF date format, keywords).
@@ -27,16 +27,20 @@ The platform administrator manages accounts, workspaces, and assignments, but ca
 ```bash
 uv sync
 cp config.example.toml config.toml   # then edit config.toml
-uv run ibk --config ./config.toml create-admin admin@example.com
+uv run ibk --config ./config.toml --admin-email admin@example.com
 ```
 
-The first command prompts for and confirms a password, then creates the platform administrator. Start the server afterward. In **Admin**, create workspaces, create user accounts, and assign accounts to one or more workspaces. New accounts require a password of at least 12 characters. Users can change their password from the account menu; the platform administrator can reset any account password from the CLI:
+On the first run, when no platform administrator exists, `--admin-email` creates the administrator and generates a temporary password. The temporary password is printed once to the server console and must be changed at first sign-in. After an administrator exists, `--admin-email` exits with an error; omit it for later runs. Start the server afterward (or instead use `IBK_ADMIN_EMAIL=admin@example.com` in the environment). In **Admin**, create workspaces, create user accounts, and assign accounts to one or more workspaces. New accounts require a password of at least 12 characters. Users can change their password from the account menu; the platform administrator can reset any account password from the CLI:
 
 ```bash
 uv run ibk --config ./config.toml reset-password admin@example.com
 ```
 
 The platform administrator has no workspace membership and cannot view bookkeeping data. Workspace users can only access clients and financial data in their assigned workspaces. Disable an account or remove a workspace assignment in **Admin** to revoke access.
+
+### Upgrade from 0.4.0
+
+Databases from 0.4.0 upgrade in place, preserving accounts, workspaces, and bookkeeping data; the `must_change_password` column is added automatically.
 
 ### Upgrade from 0.3.1 or earlier
 
@@ -58,11 +62,12 @@ Multi-architecture images (`linux/amd64` and `linux/arm64`) are published to Git
 
 ```bash
 cp config.docker.example.toml config.toml   # then set api-key, models, etc.
-docker compose run --rm ibk --config /config/config.toml create-admin admin@example.com
+# set IBK_ADMIN_EMAIL to your admin email in docker-compose.yml
 docker compose up -d
+docker compose logs ibk
 ```
 
-Open http://127.0.0.1:8888. The config is mounted at `/config/config.toml`; the database, backups, and uploads live in the `ibk-data` volume. The sample publishes port 8888 on localhost only. For access beyond localhost, put IBK behind an HTTPS reverse proxy. Change the image tag in `docker-compose.yml` to run another version.
+On the first start with no administrator, `IBK_ADMIN_EMAIL` creates the platform administrator and prints the generated temporary password to the container logs. Sign in with that password and change it when prompted. The variable is ignored once an administrator exists. Open http://127.0.0.1:8888. The config is mounted at `/config/config.toml`; the database, backups, and uploads live in the `ibk-data` volume. The sample publishes port 8888 on localhost only. For access beyond localhost, put IBK behind an HTTPS reverse proxy. Change the image tag in `docker-compose.yml` to run another version.
 
 When starting with an older database, the first run creates a pre-change archive in `/data/backups/` and exits without modifying the old database. To start fresh while retaining that archive, change `database-dir` to a new directory inside the volume (for example `/data/fresh`) and set `upload-dir` to `/data/fresh/uploads`, then recreate the container.
 
@@ -121,7 +126,7 @@ Never commit a real `config.toml`, databases, or uploads. They are git-ignored.
 
 ## Accounts and workspaces
 
-- The first platform administrator is bootstrapped with `ibk create-admin EMAIL`. Only one platform administrator is supported. If the administrator password is lost, use `ibk reset-password EMAIL` on the server.
+- The first platform administrator is bootstrapped on startup by setting `IBK_ADMIN_EMAIL` or passing `--admin-email EMAIL` when no administrator exists. IBK generates a temporary password, prints it once to the console, and requires it to be changed at first sign-in. After that, `--admin-email` errors and `IBK_ADMIN_EMAIL` is ignored. Only one platform administrator is supported. If the administrator password is lost, use `ibk reset-password EMAIL` on the server.
 - Platform administrators manage accounts, workspaces, and memberships, but are deliberately denied access to all bookkeeping routes.
 - Workspace accounts have no data access until assigned. A user can belong to multiple workspaces; clients in all assigned workspaces appear together.
 - Passwords must be at least 12 characters. Sessions expire after 12 hours. Sign out to end a session early.

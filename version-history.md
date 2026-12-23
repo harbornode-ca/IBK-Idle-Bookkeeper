@@ -2,6 +2,11 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 
+## 0.4.1 - First-run administrator setup
+
+- **First-run administrator:** On a fresh `/data` volume, set `IBK_ADMIN_EMAIL` in `docker-compose.yml` (or pass `--admin-email EMAIL`) before the first start. IBK creates the platform administrator with a generated temporary password printed in the container logs (`docker compose logs ibk`). The password must be changed at first sign-in; it is not written to the log file. Without an admin email, the server starts and warns that no administrator exists.
+- **Database:** 0.4.0 databases upgrade in place; older databases are archived and rejected.
+
 ## 0.4.0 - Authentication and workspaces
 
 - **Accounts:** password-based sign-in, 12-hour server-side sessions, CSRF protection, password changes, login throttling, and CLI commands to create the first platform administrator or reset a password.

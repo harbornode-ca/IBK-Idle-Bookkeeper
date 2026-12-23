@@ -20,8 +20,12 @@ from ibk.templating import templates
 router = APIRouter()
 
 
-def _landing(user: dict) -> str:
-    return "/admin" if user["is_platform_admin"] else "/"
+def _landing(user) -> str:
+    forced = user.get("must_change_password", False) if isinstance(user, dict) else user.must_change_password
+    if forced:
+        return "/account/password"
+    admin = user.get("is_platform_admin", False) if isinstance(user, dict) else user.is_platform_admin
+    return "/admin" if admin else "/"
 
 
 def _safe_next(value: str) -> str:
@@ -101,12 +105,10 @@ def login(
     auth_service.clear_login_attempts(conn, email, ip_address)
     token, csrf_token = auth_service.issue_session(conn, user.id)
     target = _safe_next(next)
-    if target == "/":
-        target = _landing(
-            {
-                "is_platform_admin": user.is_platform_admin,
-            }
-        )
+    if user.must_change_password:
+        target = "/account/password"
+    elif target == "/":
+        target = _landing(user)
     response = RedirectResponse(target, status_code=303)
     secure = request.app.state.config.secure_cookies
     response.set_cookie(
@@ -152,7 +154,15 @@ def no_workspace(request: Request):
 
 @router.get("/account/password", response_class=HTMLResponse)
 def password_page(request: Request, user: dict = Depends(require_current_user)):
-    return templates.TemplateResponse(request, "account_password.html", {"error": None, "user": user})
+    return templates.TemplateResponse(
+        request,
+        "account_password.html",
+        {
+            "error": None,
+            "user": user,
+            "must_change_password": user["must_change_password"],
+        },
+    )
 
 
 @router.post(
@@ -185,6 +195,10 @@ def change_password(
     return templates.TemplateResponse(
         request,
         "account_password.html",
-        {"error": error, "user": user},
+        {
+            "error": error,
+            "user": user,
+            "must_change_password": user["must_change_password"],
+        },
         status_code=400,
     )

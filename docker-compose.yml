@@ -1,9 +1,14 @@
 services:
   ibk:
-    image: ghcr.io/harbornode-ca/ibk-idle-bookkeeper:0.4.0
+    image: ghcr.io/harbornode-ca/ibk-idle-bookkeeper:0.4.1
     container_name: ibk
     restart: unless-stopped
     command: ["--config", "/config/config.toml"]
+    environment:
+      # Change this to your admin email before the first start. The generated
+      # temporary password is printed in the container logs and must be
+      # changed at first sign-in. Ignored once an administrator exists.
+      IBK_ADMIN_EMAIL: admin@example.com
     ports:
       # Keep this on localhost unless the machine is on a trusted network.
       - "127.0.0.1:8888:8888"

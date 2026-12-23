@@ -7,6 +7,7 @@ from ibk.app import create_app
 from ibk.config import load_config
 from ibk.db import connect
 from ibk.routers.auth import _safe_next
+from ibk.services.auth import authenticate
 from ibk.services import auth as auth_service
 from ibk.services.clients import create_client
 
@@ -139,6 +140,72 @@ def test_admin_cannot_be_assigned_to_workspace_and_csrf_is_required(write_config
             ).fetchone() is None
         finally:
             conn.close()
+
+
+def test_admin_must_change_temporary_password_before_using_the_app(write_config, tmp_path):
+    path = write_config(f'[general]\ndatabase-dir = "{tmp_path / "data"}"\n')
+    config = load_config(path)
+    app = create_app(config)
+    temporary = "temporary-password-123"
+    new_password = "permanent-password-123"
+    with TestClient(app) as client:
+        conn = connect(config.database_path)
+        try:
+            admin = auth_service.create_user(
+                conn,
+                ADMIN_EMAIL,
+                temporary,
+                is_platform_admin=True,
+                must_change_password=True,
+            )
+        finally:
+            conn.close()
+
+        sign_in(client, ADMIN_EMAIL, temporary)
+        blocked = client.get("/admin", follow_redirects=False)
+        assert blocked.status_code == 303
+        assert blocked.headers["location"] == "/account/password"
+        assert client.get("/", follow_redirects=False).headers["location"] == "/account/password"
+
+        page = client.get("/account/password")
+        assert page.status_code == 200
+        assert "temporary password must be changed" in page.text
+
+        action = client.post(
+            "/admin/workspaces",
+            data={"name": "Blocked Workspace"},
+            follow_redirects=False,
+        )
+        assert action.status_code == 303
+        assert action.headers["location"] == "/account/password"
+
+        changed = client.post(
+            "/account/password",
+            data={
+                "current_password": temporary,
+                "new_password": new_password,
+                "confirm_password": new_password,
+            },
+            follow_redirects=False,
+        )
+        assert changed.status_code == 303
+        assert changed.headers["location"] == "/login?password_changed=1"
+
+        conn = connect(config.database_path)
+        try:
+            assert conn.execute(
+                "SELECT 1 FROM workspaces WHERE name = 'Blocked Workspace'"
+            ).fetchone() is None
+            assert authenticate(conn, ADMIN_EMAIL, temporary) is None
+            user = authenticate(conn, ADMIN_EMAIL, new_password)
+            assert user is not None
+            assert not user.must_change_password
+        finally:
+            conn.close()
+
+        sign_in(client, ADMIN_EMAIL, new_password)
+        assert client.get("/admin").status_code == 200
+        assert admin.id
 
 
 def test_login_next_rejects_external_and_backslash_redirects():

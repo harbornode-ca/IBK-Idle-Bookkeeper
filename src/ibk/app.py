@@ -55,7 +55,10 @@ def create_app(
                 "SELECT COUNT(*) FROM users WHERE is_platform_admin = 1 AND active = 1"
             ).fetchone()[0]
             if not admins:
-                log.warning("No platform administrator exists. Run `ibk --config <config-path> create-admin EMAIL`.")
+                log.warning(
+                    "No platform administrator exists. Start with --admin-email EMAIL "
+                    "or set IBK_ADMIN_EMAIL."
+                )
             statement_service.recover_interrupted(conn)
             pending = statement_service.pending_ids(conn)
         finally:
@@ -93,6 +96,10 @@ def create_app(
             if request.url.query:
                 next_path += "?" + request.url.query
             response = RedirectResponse(f"/login?next={quote(next_path)}", status_code=303)
+            response.headers["Cache-Control"] = "no-store"
+            return response
+        if user["must_change_password"] and path not in ("/account/password", "/logout"):
+            response = RedirectResponse("/account/password", status_code=303)
             response.headers["Cache-Control"] = "no-store"
             return response
         if user["is_platform_admin"]:

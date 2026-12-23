@@ -41,8 +41,14 @@ def test_schema_contains_only_current_columns(tmp_path):
     conn = sqlite3.connect(db)
     txn_cols = {row[1] for row in conn.execute("PRAGMA table_info(statement_transactions)")}
     item_cols = {row[1] for row in conn.execute("PRAGMA table_info(qb_list_items)")}
+    user_cols = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
+    version = conn.execute(
+        "SELECT value FROM app_meta WHERE key = 'schema_version'"
+    ).fetchone()[0]
     conn.close()
 
+    assert version == "3"
+    assert "must_change_password" in user_cols
     assert "tax_code" in txn_cols
     assert "tax_rate" not in txn_cols
     assert "payment_method" not in txn_cols
@@ -51,6 +57,36 @@ def test_schema_contains_only_current_columns(tmp_path):
     assert "default_tax_code" in item_cols
     assert "default_tax_rate" not in item_cols
     assert "default_payment_method" not in item_cols
+
+
+def test_init_db_upgrades_v2_database_in_place(tmp_path):
+    db = tmp_path / "ibk.db"
+    init_db(db)
+    conn = sqlite3.connect(db)
+    conn.execute("ALTER TABLE users DROP COLUMN must_change_password")
+    conn.execute("UPDATE app_meta SET value = '2' WHERE key = 'schema_version'")
+    conn.execute(
+        "INSERT INTO users (email, password_hash) VALUES ('user@example.com', 'hash')"
+    )
+    conn.commit()
+    conn.close()
+
+    init_db(db)
+
+    conn = sqlite3.connect(db)
+    try:
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
+        version = conn.execute(
+            "SELECT value FROM app_meta WHERE key = 'schema_version'"
+        ).fetchone()[0]
+        user = conn.execute(
+            "SELECT email, must_change_password FROM users WHERE email = 'user@example.com'"
+        ).fetchone()
+    finally:
+        conn.close()
+    assert "must_change_password" in columns
+    assert version == "3"
+    assert user == ("user@example.com", 0)
 
 
 def test_init_db_archives_and_rejects_old_database_without_migrating(tmp_path):

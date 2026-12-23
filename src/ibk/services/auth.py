@@ -23,6 +23,7 @@ class User:
     email: str
     is_platform_admin: bool
     active: bool
+    must_change_password: bool = False
 
 
 _DUMMY_PASSWORD_HASH = "scrypt$16384$8$1$00000000000000000000000000000000$" + "00" * 32
@@ -67,13 +68,21 @@ def verify_password(password: str, encoded: str) -> bool:
     return hmac.compare_digest(actual, expected)
 
 
-def create_user(conn: sqlite3.Connection, email: str, password: str, *, is_platform_admin: bool = False) -> User:
+def create_user(
+    conn: sqlite3.Connection,
+    email: str,
+    password: str,
+    *,
+    is_platform_admin: bool = False,
+    must_change_password: bool = False,
+) -> User:
     address = normalize_email(email)
     password_hash = hash_password(password)
     try:
         cursor = conn.execute(
-            "INSERT INTO users (email, password_hash, is_platform_admin) VALUES (?, ?, ?)",
-            (address, password_hash, int(is_platform_admin)),
+            "INSERT INTO users (email, password_hash, is_platform_admin, must_change_password) "
+            "VALUES (?, ?, ?, ?)",
+            (address, password_hash, int(is_platform_admin), int(must_change_password)),
         )
     except sqlite3.IntegrityError as exc:
         raise AuthError("An account with that email already exists.") from exc
@@ -81,18 +90,46 @@ def create_user(conn: sqlite3.Connection, email: str, password: str, *, is_platf
     return get_user(conn, cursor.lastrowid)
 
 
+def generate_temporary_password() -> str:
+    return secrets.token_urlsafe(18)
+
+
+def bootstrap_platform_admin(conn: sqlite3.Connection, email: str) -> tuple[User, str]:
+    address = normalize_email(email)
+    if conn.execute("SELECT 1 FROM users WHERE is_platform_admin = 1").fetchone():
+        raise AuthError("A platform administrator already exists.")
+    password = generate_temporary_password()
+    user = create_user(
+        conn,
+        address,
+        password,
+        is_platform_admin=True,
+        must_change_password=True,
+    )
+    return user, password
+
+
 def get_user(conn: sqlite3.Connection, user_id: int) -> User:
     row = conn.execute(
-        "SELECT id, email, is_platform_admin, active FROM users WHERE id = ?", (user_id,)
+        "SELECT id, email, is_platform_admin, active, must_change_password "
+        "FROM users WHERE id = ?",
+        (user_id,),
     ).fetchone()
     if row is None:
         raise LookupError("Account not found.")
-    return User(row["id"], row["email"], bool(row["is_platform_admin"]), bool(row["active"]))
+    return User(
+        row["id"],
+        row["email"],
+        bool(row["is_platform_admin"]),
+        bool(row["active"]),
+        bool(row["must_change_password"]),
+    )
 
 
 def find_user_by_email(conn: sqlite3.Connection, email: str):
     return conn.execute(
-        "SELECT id, email, password_hash, is_platform_admin, active FROM users WHERE email = ? COLLATE NOCASE",
+        "SELECT id, email, password_hash, is_platform_admin, active, must_change_password "
+        "FROM users WHERE email = ? COLLATE NOCASE",
         (email.strip(),),
     ).fetchone()
 
@@ -105,13 +142,20 @@ def authenticate(conn: sqlite3.Connection, email: str, password: str) -> User | 
     password_matches = verify_password(password, row["password_hash"])
     if not row["active"] or not password_matches:
         return None
-    return User(row["id"], row["email"], bool(row["is_platform_admin"]), True)
+    return User(
+        row["id"],
+        row["email"],
+        bool(row["is_platform_admin"]),
+        True,
+        bool(row["must_change_password"]),
+    )
 
 
 def set_password(conn: sqlite3.Connection, user_id: int, password: str) -> None:
     encoded = hash_password(password)
     conn.execute(
-        "UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?",
+        "UPDATE users SET password_hash = ?, must_change_password = 0, "
+        "updated_at = datetime('now') WHERE id = ?",
         (encoded, user_id),
     )
     conn.execute("DELETE FROM auth_sessions WHERE user_id = ?", (user_id,))
@@ -253,7 +297,7 @@ def session_user(conn: sqlite3.Connection, token: str | None):
         return None
     digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
     row = conn.execute(
-        "SELECT u.id, u.email, u.is_platform_admin, u.active, s.csrf_hash "
+        "SELECT u.id, u.email, u.is_platform_admin, u.active, u.must_change_password, s.csrf_hash "
         "FROM auth_sessions s JOIN users u ON u.id = s.user_id "
         "WHERE s.token_hash = ? AND s.expires_at > datetime('now') AND u.active = 1",
         (digest,),
@@ -264,6 +308,7 @@ def session_user(conn: sqlite3.Connection, token: str | None):
         "id": row["id"],
         "email": row["email"],
         "is_platform_admin": bool(row["is_platform_admin"]),
+        "must_change_password": bool(row["must_change_password"]),
         "csrf_hash": row["csrf_hash"],
     }
 
