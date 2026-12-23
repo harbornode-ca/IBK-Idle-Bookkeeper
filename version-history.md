@@ -2,6 +2,10 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 
+## 0.5.1 - Docker Compose port mapping
+
+- **Docker Compose:** the sample now publishes `8888:8888` directly without a host address, and the container health check was removed.
+
 ## 0.5.0 - Organizations, workspace switching, and dark mode
 
 - **Organizations:** added organizations above workspaces. Platform administrators create organizations and appoint organization administrators. Organization administrators manage workspaces and regular accounts in their own organization and can access bookkeeping data for workspaces assigned to them. Accounts and workspaces are isolated by organization.

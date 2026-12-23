@@ -6,7 +6,7 @@ IBK helps a bookkeeper turn bank and credit card statements into QuickBooks Desk
 
 ## Status
 
-Version 0.5.0 adds organizations, workspace switching, and dark mode on top of the first-run administrator setup added in 0.4.1:
+Version 0.5.1 updates the Docker Compose sample to publish port 8888 directly and removes the container health check. It includes the 0.5.0 additions: organizations, workspace switching, and dark mode.
 
 1. Create a client and import the QuickBooks lists (IIF). Review the differences before applying.
 2. Adjust the lists in QuickBooks Settings and set the statement settings (IIF date format, keywords).
@@ -63,7 +63,7 @@ docker compose up -d
 docker compose logs ibk
 ```
 
-On the first start with no administrator, `IBK_ADMIN_EMAIL` creates the platform administrator and prints the generated temporary password to the container logs. Sign in with that password and change it when prompted. The variable is ignored once an administrator exists. Open http://127.0.0.1:8888. The config is mounted at `/config/config.toml`; the database, backups, and uploads live in the `ibk-data` volume. The sample publishes port 8888 on localhost only. For access beyond localhost, put IBK behind an HTTPS reverse proxy. Change the image tag in `docker-compose.yml` to run another version.
+On the first start with no administrator, `IBK_ADMIN_EMAIL` creates the platform administrator and prints the generated temporary password to the container logs. Sign in with that password and change it when prompted. The variable is ignored once an administrator exists. Open http://127.0.0.1:8888. The config is mounted at `/config/config.toml`; the database, backups, and uploads live in the `ibk-data` volume. The sample publishes port 8888 on all interfaces. Put IBK behind an HTTPS reverse proxy before exposing it beyond localhost. Change the image tag in `docker-compose.yml` to run another version.
 
 When starting with an older database, the first run creates a pre-change archive in `/data/backups/` and exits without modifying the old database. To start fresh while retaining that archive, change `database-dir` to a new directory inside the volume (for example `/data/fresh`) and set `upload-dir` to `/data/fresh/uploads`, then recreate the container.
 
