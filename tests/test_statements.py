@@ -310,6 +310,67 @@ def test_export_filename_is_safe(db, client_id, upload_dir):
     row = db.execute("SELECT * FROM statements WHERE id = ?", (statement,)).fetchone()
     name = service.export_filename(row)
     assert "/" not in name and ":" not in name and name.endswith(".iif")
+    for name in (
+        service.export_deposits_filename(row),
+        service.statement_csv_filename(row),
+        service.export_csv_filename(row),
+        service.export_deposits_csv_filename(row),
+    ):
+        assert "/" not in name and ":" not in name
+
+
+def test_deposits_export_iif_contains_only_deposits_and_keeps_status(db, client_id, upload_dir, fake_extractor):
+    [statement] = upload_one(db, client_id, upload_dir)
+    analyse(db, statement, fake_extractor)
+    fill_complete(db, client_id, statement)
+    service.finalize(db, client_id, statement, mark_reviewed=True)
+
+    text = service.export_deposits_iif(db, client_id, statement, "2026-12-13")
+    assert "TRNS\tDEPOSIT\t2026-11-10\tChequing\t\t40.00\tDEPOSIT CASH 77" in text
+    assert "RICKS" not in text and "DOCNUM" not in text and "SPL\tDEPOSIT" not in text
+    assert db.execute("SELECT status FROM statements WHERE id = ?", (statement,)).fetchone()[0] == "reviewed"
+
+
+def test_deposits_and_iif_csv_exports_stop_until_finalized(db, client_id, upload_dir, fake_extractor):
+    [statement] = upload_one(db, client_id, upload_dir)
+    analyse(db, statement, fake_extractor)
+    with pytest.raises(StatementError):
+        service.export_deposits_iif(db, client_id, statement, "2026-12-13")
+    with pytest.raises(StatementError):
+        service.export_iif_csv(db, client_id, statement)
+    with pytest.raises(StatementError):
+        service.export_deposits_csv(db, client_id, statement)
+
+
+def test_statement_csv_lists_every_transaction_with_running_balance(db, client_id, upload_dir, fake_extractor):
+    [statement] = upload_one(db, client_id, upload_dir)
+    analyse(db, statement, fake_extractor)
+
+    lines = service.statement_csv(db, client_id, statement).splitlines()
+    assert lines[0] == "Date,Description,Debit,Credit,Balance"
+    assert lines[1:] == [
+        "2026-11-03,POS RICKS OFFICE SUPERSTORE 55,120.00,,-120.00",
+        "2026-11-05,E-TRANSFER KITCHENER BLADES 556,,300.00,180.00",
+        "2026-11-08,PAYMENT THANK YOU 9981,500.00,,-320.00",
+        "2026-11-10,DEPOSIT CASH 77,,40.00,-280.00",
+        "2026-11-12,CHEQUE 1234 DANS AUTO EMPORIUM,75.50,,-355.50",
+    ]
+
+
+def test_iif_csv_twins_filter_rows_and_keep_status(db, client_id, upload_dir, fake_extractor):
+    [statement] = upload_one(db, client_id, upload_dir)
+    analyse(db, statement, fake_extractor)
+    fill_complete(db, client_id, statement)
+    service.finalize(db, client_id, statement, mark_reviewed=True)
+
+    main_csv = service.export_iif_csv(db, client_id, statement)
+    assert main_csv.splitlines()[0] == "Date,Description,Debit,Credit,Balance"
+    assert "RICKS" in main_csv and "CASH 77" not in main_csv
+
+    deposits_csv = service.export_deposits_csv(db, client_id, statement)
+    assert "2026-11-10,DEPOSIT CASH 77,,40.00,40.00" in deposits_csv.splitlines()
+    assert "RICKS" not in deposits_csv
+    assert db.execute("SELECT status FROM statements WHERE id = ?", (statement,)).fetchone()[0] == "reviewed"
 
 
 def test_bank_refund_exports_as_deposit_reversing_expense_and_tax(db, client_id, upload_dir):

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import logging
 import sqlite3
@@ -992,6 +994,16 @@ def export_problems(conn: sqlite3.Connection, client_id: int, statement_id: int)
     return messages
 
 
+def _export_rows(conn: sqlite3.Connection, statement_id: int, *, deposits: bool = False) -> list[sqlite3.Row]:
+    """Rows for an export file, in statement order. Deposits go in their own file."""
+    condition = "txn_type = 'deposit'" if deposits else "txn_type != 'deposit'"
+    return conn.execute(
+        f"SELECT * FROM statement_transactions WHERE statement_id = ? AND {condition} "
+        "ORDER BY txn_date, position",
+        (statement_id,),
+    ).fetchall()
+
+
 def export_iif(conn: sqlite3.Connection, client_id: int, statement_id: int, today: str) -> str:
     problems = export_problems(conn, client_id, statement_id)
     if problems:
@@ -999,11 +1011,7 @@ def export_iif(conn: sqlite3.Connection, client_id: int, statement_id: int, toda
     client = conn.execute("SELECT iif_date_format FROM clients WHERE id = ?", (client_id,)).fetchone()
     statement = get(conn, client_id, statement_id)
     lists = transactions.load_lists(conn, client_id)
-    rows = conn.execute(
-        "SELECT * FROM statement_transactions WHERE statement_id = ? AND txn_type != 'deposit' "
-        "ORDER BY txn_date, position",
-        (statement_id,),
-    ).fetchall()
+    rows = _export_rows(conn, statement_id)
 
     lines: list[iif_export.ExportLine] = []
     new_vendors: list[str] = []
@@ -1025,6 +1033,76 @@ def export_iif(conn: sqlite3.Connection, client_id: int, statement_id: int, toda
     text = iif_export.build(lines, client["iif_date_format"], new_vendors, new_customers, today)
     _mark_exported(conn, client_id, statement_id, new_vendors, new_customers)
     return text
+
+
+def export_deposits_iif(conn: sqlite3.Connection, client_id: int, statement_id: int, today: str) -> str:
+    """Deposits-only IIF file. Gated like the main export, but a download only:
+    it does not mark the statement completed or any list item exported."""
+    problems = export_problems(conn, client_id, statement_id)
+    if problems:
+        raise StatementError("The statement cannot be exported yet.")
+    client = conn.execute("SELECT iif_date_format FROM clients WHERE id = ?", (client_id,)).fetchone()
+    statement = get(conn, client_id, statement_id)
+    lists = transactions.load_lists(conn, client_id)
+    lines = [
+        _export_line(row, statement, lists)
+        for row in _export_rows(conn, statement_id, deposits=True)
+    ]
+    return iif_export.build(lines, client["iif_date_format"], [], [], today)
+
+
+def _money(cents: int) -> str:
+    return f"{Decimal(cents) / 100:.2f}"
+
+
+def _rows_to_csv(rows: list[sqlite3.Row]) -> str:
+    """Date, Description, Debit, Credit, Balance. Balance is the running total
+    of signed amounts from zero (statements store no opening balance)."""
+    output = io.StringIO()
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["Date", "Description", "Debit", "Credit", "Balance"])
+    balance_cents = 0
+    for row in rows:
+        amount = row["amount_cents"]
+        debit = credit = ""
+        if amount is not None:
+            balance_cents += amount
+            if amount < 0:
+                debit = _money(-amount)
+            elif amount > 0:
+                credit = _money(amount)
+        writer.writerow([row["txn_date"], row["description"], debit, credit, _money(balance_cents)])
+    return output.getvalue()
+
+
+def _all_rows(conn: sqlite3.Connection, statement_id: int) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT * FROM statement_transactions WHERE statement_id = ? ORDER BY txn_date, position",
+        (statement_id,),
+    ).fetchall()
+
+
+def statement_csv(conn: sqlite3.Connection, client_id: int, statement_id: int) -> str:
+    """Every transaction on the statement, available as soon as it is analyzed."""
+    get(conn, client_id, statement_id)
+    return _rows_to_csv(_all_rows(conn, statement_id))
+
+
+def _exportable_csv(conn: sqlite3.Connection, client_id: int, statement_id: int, *, deposits: bool) -> str:
+    problems = export_problems(conn, client_id, statement_id)
+    if problems:
+        raise StatementError("The statement cannot be exported yet.")
+    return _rows_to_csv(_export_rows(conn, statement_id, deposits=deposits))
+
+
+def export_iif_csv(conn: sqlite3.Connection, client_id: int, statement_id: int) -> str:
+    """CSV twin of the main IIF export (same rows, same gating, download only)."""
+    return _exportable_csv(conn, client_id, statement_id, deposits=False)
+
+
+def export_deposits_csv(conn: sqlite3.Connection, client_id: int, statement_id: int) -> str:
+    """CSV twin of the deposits IIF export (same rows, same gating, download only)."""
+    return _exportable_csv(conn, client_id, statement_id, deposits=True)
 
 
 def _unexported(conn: sqlite3.Connection, client_id: int, kind: str, name: str) -> bool:
@@ -1083,11 +1161,31 @@ def _mark_exported(conn: sqlite3.Connection, client_id: int, statement_id: int, 
     conn.commit()
 
 
-def export_filename(statement: sqlite3.Row) -> str:
+def _filename_base(statement: sqlite3.Row) -> str:
     moment = datetime.fromisoformat(statement["created_at"])
     raw = f"{statement['reference']} - {moment:%y-%m-%d}"
     safe = "".join(ch for ch in raw if ch.isalnum() or ch in " -_().").strip()
-    return f"{safe or 'statement'}.iif"
+    return safe or "statement"
+
+
+def export_filename(statement: sqlite3.Row) -> str:
+    return f"{_filename_base(statement)}.iif"
+
+
+def export_deposits_filename(statement: sqlite3.Row) -> str:
+    return f"{_filename_base(statement)} - deposits.iif"
+
+
+def statement_csv_filename(statement: sqlite3.Row) -> str:
+    return f"{_filename_base(statement)} - statement.csv"
+
+
+def export_csv_filename(statement: sqlite3.Row) -> str:
+    return f"{_filename_base(statement)} - iif.csv"
+
+
+def export_deposits_csv_filename(statement: sqlite3.Row) -> str:
+    return f"{_filename_base(statement)} - deposits.csv"
 
 
 def date_format(conn: sqlite3.Connection, client_id: int) -> str:

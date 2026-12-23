@@ -60,6 +60,9 @@
       </select>
     </label>
     <button type="submit" class="primary">Export to IIF</button>
+    <button type="submit" formaction="/clients/{{ client.id }}/export-deposits">Export Deposits to IIF</button>
+    <button type="submit" formaction="/clients/{{ client.id }}/export-iif-csv">Export to CSV</button>
+    <button type="submit" formaction="/clients/{{ client.id }}/export-deposits-csv">Export Deposits to CSV</button>
   </form>
 </section>
 {% endif %}

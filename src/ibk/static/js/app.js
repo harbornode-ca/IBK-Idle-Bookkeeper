@@ -47,7 +47,16 @@ function updateUnsavedNotice() {
   updateToolbarState();
 }
 
+function updateReviewCounts() {
+  const counts = document.querySelector("[data-review-counts]");
+  if (!counts) return;
+  const cards = [...document.querySelectorAll("fieldset.txn")];
+  const completed = cards.filter((card) => card.dataset.confirmed === "true").length;
+  counts.textContent = `Completed ${completed} · Remaining ${cards.length - completed} · Total ${cards.length}`;
+}
+
 function updateToolbarState() {
+  updateReviewCounts();
   const form = document.getElementById("review-actions");
   if (!form) return;
   const busy = form.dataset.busy === "true";

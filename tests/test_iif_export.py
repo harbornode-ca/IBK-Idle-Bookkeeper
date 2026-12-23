@@ -144,3 +144,22 @@ def test_date_formats():
 def test_tabs_and_newlines_in_text_are_flattened():
     text = build([expense(description="a\tb\nc")])
     assert "a b c" in text and "a\tb" not in text
+
+
+def test_trns_rows_have_no_docnum_column():
+    text = build([expense(cheque_number="1234")])
+    assert "DOCNUM" not in text
+    assert iif_export.TRNS_HEADER == "!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO\tPAYMETH\n"
+    charge = rows(text, "TRNS\tCREDIT CARD\t")[0]
+    # The cheque number moves to the memo instead of a DOCNUM column.
+    assert charge[6] == "Rick's supplies (cheque 1234)" and charge[7] == ""
+
+
+def test_deposit_is_a_bare_trns_row():
+    line = ExportLine(
+        txn_type="deposit", txn_date="2026-11-10", account="Chequing", amount_cents=4000,
+        description="CASH 77", cheque_number="",
+    )
+    text = build([line])
+    assert "TRNS\tDEPOSIT\t2026-11-10\tChequing\t\t40.00\tCASH 77\t\n" in text
+    assert "SPL\tDEPOSIT" not in text and text.count("\nENDTRNS\n") == 1 and "DOCNUM" not in text

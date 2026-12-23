@@ -663,6 +663,14 @@ button:disabled {
 .toolbar-end { justify-content: flex-end; flex: 0 0 auto; }
 .toolbar-filters { padding: 0 0.2rem; }
 .toolbar-main button, .toolbar-end button { white-space: nowrap; }
+.review-counts {
+  align-self: center;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 .review-actions-form[aria-busy="true"] button { opacity: 0.75; }
 .review-actions-form button[data-action="complete"]:disabled { color: #788394; background: #e7ebf1; border-color: #dce2ea; }
 

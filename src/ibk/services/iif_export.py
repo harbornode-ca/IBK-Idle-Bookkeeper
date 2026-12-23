@@ -21,7 +21,7 @@ HEADER = (
     "!HDR\tPROD\tVER\tREL\tIIFVER\tDATE\tTIME\tACCNTNT\tACCNTNTSPLITTIME\n"
     "HDR\tIBK\t{version}\tRelease\t1\t{today}\t0\tN\t0\n"
 )
-TRNS_HEADER = "!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tDOCNUM\tMEMO\tPAYMETH\n"
+TRNS_HEADER = "!TRNS\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO\tPAYMETH\n"
 PLAIN_SPL_HEADER = "!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO\n"
 CODED_SPL_HEADER = "!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO\tSALESTAXCODE\n"
 
@@ -30,7 +30,7 @@ CODED_SPL_HEADER = "!SPL\tTRNSTYPE\tDATE\tACCNT\tNAME\tAMOUNT\tMEMO\tSALESTAXCOD
 class ExportLine:
     """One transaction in the export, already checked and sign-correct."""
 
-    txn_type: str  # expense, customer_payment, transfer
+    txn_type: str  # expense, customer_payment, transfer, deposit
     txn_date: str  # YYYY-MM-DD
     account: str  # bank or credit account name (the statement account)
     amount_cents: int  # signed as stored on the statement
@@ -120,7 +120,7 @@ def _expense(line: ExportLine, when: str, memo: str) -> tuple[list[str], bool]:
     code = line.tax_code or None
 
     if line.refund and line.account_kind == "bank":
-        rows = [_row("TRNS", "DEPOSIT", when, line.account, line.vendor, _money(total), line.cheque_number, memo, "")]
+        rows = [_row("TRNS", "DEPOSIT", when, line.account, line.vendor, _money(total), memo, "")]
         rows.append(_split("DEPOSIT", when, line.expense_account, -net, memo, None))
         for account, cents, tax_memo in line.tax_splits:
             rows.append(_split("DEPOSIT", when, account, -cents, tax_memo, None))
@@ -132,7 +132,7 @@ def _expense(line: ExportLine, when: str, memo: str) -> tuple[list[str], bool]:
         txn_type, sign = "CREDIT CARD", -1
     else:
         txn_type, sign = "CHEQUE", -1
-    rows = [_row("TRNS", txn_type, when, line.account, line.vendor, _money(sign * total), line.cheque_number, memo, "")]
+    rows = [_row("TRNS", txn_type, when, line.account, line.vendor, _money(sign * total), memo, "")]
     rows.append(_split(txn_type, when, line.expense_account, -sign * net, memo, code))
     return rows + ["ENDTRNS\n"], code is not None
 
@@ -149,7 +149,7 @@ def _transaction(line: ExportLine, fmt: str) -> tuple[list[str], bool]:
     if line.txn_type == "customer_payment":
         amount = abs(line.amount_cents)
         return [
-            _row("TRNS", "PAYMENT", when, UNDEPOSITED_ACCOUNT, line.customer, _money(amount), line.cheque_number, memo, ""),
+            _row("TRNS", "PAYMENT", when, UNDEPOSITED_ACCOUNT, line.customer, _money(amount), memo, ""),
             _row("SPL", "PAYMENT", when, AR_ACCOUNT, line.customer, _money(-amount), memo),
             "ENDTRNS\n",
         ], False
@@ -161,9 +161,17 @@ def _transaction(line: ExportLine, fmt: str) -> tuple[list[str], bool]:
         else:
             from_account, to_account = line.transfer_account, line.account
         return [
-            _row("TRNS", "TRANSFER", when, from_account, "", _money(-amount), "", memo, ""),
+            _row("TRNS", "TRANSFER", when, from_account, "", _money(-amount), memo, ""),
             _row("SPL", "TRANSFER", when, to_account, "", _money(amount), memo),
             "ENDTRNS\n",
         ], False
 
-    raise ValueError(f"Deposits are not exported: {line.txn_type}")
+    if line.txn_type == "deposit":
+        # Deposits carry no vendor, customer, or account in IBK, so the separate
+        # deposits file is a bare DEPOSIT header row with the description as memo.
+        return [
+            _row("TRNS", "DEPOSIT", when, line.account, "", _money(abs(line.amount_cents)), memo, ""),
+            "ENDTRNS\n",
+        ], False
+
+    raise ValueError(f"Unknown transaction type: {line.txn_type}")

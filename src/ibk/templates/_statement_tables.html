@@ -1,9 +1,11 @@
 {% macro actions_for(item) -%}
   {% if item.status in ('analyzed',) %}
     <a class="button" href="/clients/{{ client.id }}/statements/{{ item.id }}/review">Review</a>
+    <a class="button" href="/clients/{{ client.id }}/statements/{{ item.id }}/export-csv">CSV</a>
   {% elif item.status in ('reviewed', 'completed') %}
     <a class="button" href="/clients/{{ client.id }}/statements/{{ item.id }}/review">Edit</a>
     <a class="button" href="/clients/{{ client.id }}/statements/{{ item.id }}/export">Export</a>
+    <a class="button" href="/clients/{{ client.id }}/statements/{{ item.id }}/export-csv">CSV</a>
   {% endif %}
   {% if item.status == 'failed' %}
     <form method="post" action="/clients/{{ client.id }}/statements/{{ item.id }}/retry" class="inline"><button type="submit">Retry</button></form>

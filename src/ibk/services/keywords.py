@@ -17,7 +17,7 @@ LIST_TITLES = {
 LIST_HINTS = {
     "payment": "Credit card payments and bank transfers to a card. Matching credit card lines become Payments.",
     "return": "Refund hints. A bank credit matching these is exported as a refund (a negative bill and a deposit).",
-    "deposit": "Hints for deposits. Deposits are kept in IBK but not exported to IIF.",
+    "deposit": "Hints for deposits. Deposits are exported in a separate IIF file.",
 }
 
 DEFAULTS = {

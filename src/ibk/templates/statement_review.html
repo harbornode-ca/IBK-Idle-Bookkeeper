@@ -24,6 +24,7 @@
 {% endif %}
 
 {% set errors = {} %}
+{% set completed_count = rows|selectattr('confirmed')|list|length %}
 {% include "_review_list.html" %}
 
 <div class="save-bar">
@@ -39,6 +40,7 @@
       </div>
       <button type="button" data-action="confirm_selected" disabled>Confirm Selected</button>
     </div>
+    <span class="review-counts" data-review-counts aria-live="polite">Completed {{ completed_count }} · Remaining {{ rows|length - completed_count }} · Total {{ rows|length }}</span>
     <div class="toolbar-end">
       <span class="dirty-tag" data-unsaved-notice hidden aria-live="polite">Unsaved changes</span>
       <label class="switch-label show-completed">

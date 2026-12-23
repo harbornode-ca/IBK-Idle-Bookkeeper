@@ -364,31 +364,94 @@ def review_actions(
         return blocked(["Could not save these changes because the database is busy. Please try again."])
 
 
+def _download(text: str, filename: str, *, media_type: str = "application/octet-stream", encoding: str = "cp1252") -> Response:
+    headers = {"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"}
+    return Response(
+        content=text.encode(encoding, errors="replace"),
+        media_type=media_type,
+        headers=headers,
+    )
+
+
+def _export_blocked(request: Request, conn: sqlite3.Connection, client_id: int, statement_id: int, messages: list[str]):
+    return templates.TemplateResponse(
+        request,
+        "statement_review.html",
+        _review_context(conn, client_id, statement_id, ["Export stopped. Fix these rows first."] + messages),
+        status_code=400,
+    )
+
+
 @router.get("/statements/{statement_id}/export")
 def export_statement(request: Request, client_id: int, statement_id: int, conn: sqlite3.Connection = Depends(get_db)):
     statement = _statement_or_404(conn, client_id, statement_id)
     messages = service.export_problems(conn, client_id, statement_id)
     if messages:
-        return templates.TemplateResponse(
-            request,
-            "statement_review.html",
-            _review_context(conn, client_id, statement_id, ["Export stopped. Fix these rows first."] + messages),
-            status_code=400,
-        )
+        return _export_blocked(request, conn, client_id, statement_id, messages)
     text = service.export_iif(conn, client_id, statement_id, date.today().isoformat())
-    filename = service.export_filename(statement)
-    headers = {"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"}
-    return Response(
-        content=text.encode("cp1252", errors="replace"),
-        media_type="application/octet-stream",
-        headers=headers,
-    )
+    return _download(text, service.export_filename(statement))
 
 
-@router.get("/export")
-def export_from_client(client_id: int, statement: int | None = None, conn: sqlite3.Connection = Depends(get_db)):
+@router.get("/statements/{statement_id}/export-deposits")
+def export_deposits_statement(request: Request, client_id: int, statement_id: int, conn: sqlite3.Connection = Depends(get_db)):
+    statement = _statement_or_404(conn, client_id, statement_id)
+    messages = service.export_problems(conn, client_id, statement_id)
+    if messages:
+        return _export_blocked(request, conn, client_id, statement_id, messages)
+    text = service.export_deposits_iif(conn, client_id, statement_id, date.today().isoformat())
+    return _download(text, service.export_deposits_filename(statement))
+
+
+@router.get("/statements/{statement_id}/export-csv")
+def export_statement_csv(client_id: int, statement_id: int, conn: sqlite3.Connection = Depends(get_db)):
+    statement = _statement_or_404(conn, client_id, statement_id)
+    text = service.statement_csv(conn, client_id, statement_id)
+    return _download(text, service.statement_csv_filename(statement), media_type="text/csv", encoding="utf-8")
+
+
+@router.get("/statements/{statement_id}/export-iif-csv")
+def export_iif_csv_statement(request: Request, client_id: int, statement_id: int, conn: sqlite3.Connection = Depends(get_db)):
+    statement = _statement_or_404(conn, client_id, statement_id)
+    messages = service.export_problems(conn, client_id, statement_id)
+    if messages:
+        return _export_blocked(request, conn, client_id, statement_id, messages)
+    text = service.export_iif_csv(conn, client_id, statement_id)
+    return _download(text, service.export_csv_filename(statement), media_type="text/csv", encoding="utf-8")
+
+
+@router.get("/statements/{statement_id}/export-deposits-csv")
+def export_deposits_csv_statement(request: Request, client_id: int, statement_id: int, conn: sqlite3.Connection = Depends(get_db)):
+    statement = _statement_or_404(conn, client_id, statement_id)
+    messages = service.export_problems(conn, client_id, statement_id)
+    if messages:
+        return _export_blocked(request, conn, client_id, statement_id, messages)
+    text = service.export_deposits_csv(conn, client_id, statement_id)
+    return _download(text, service.export_deposits_csv_filename(statement), media_type="text/csv", encoding="utf-8")
+
+
+def _client_export_redirect(client_id: int, statement: int | None, conn: sqlite3.Connection, suffix: str):
     _client_or_404(conn, client_id)
     if statement is None:
         return RedirectResponse(f"/clients/{client_id}", status_code=303)
     _statement_or_404(conn, client_id, statement)
-    return RedirectResponse(f"/clients/{client_id}/statements/{statement}/export", status_code=303)
+    return RedirectResponse(f"/clients/{client_id}/statements/{statement}/{suffix}", status_code=303)
+
+
+@router.get("/export")
+def export_from_client(client_id: int, statement: int | None = None, conn: sqlite3.Connection = Depends(get_db)):
+    return _client_export_redirect(client_id, statement, conn, "export")
+
+
+@router.get("/export-deposits")
+def export_deposits_from_client(client_id: int, statement: int | None = None, conn: sqlite3.Connection = Depends(get_db)):
+    return _client_export_redirect(client_id, statement, conn, "export-deposits")
+
+
+@router.get("/export-iif-csv")
+def export_iif_csv_from_client(client_id: int, statement: int | None = None, conn: sqlite3.Connection = Depends(get_db)):
+    return _client_export_redirect(client_id, statement, conn, "export-iif-csv")
+
+
+@router.get("/export-deposits-csv")
+def export_deposits_csv_from_client(client_id: int, statement: int | None = None, conn: sqlite3.Connection = Depends(get_db)):
+    return _client_export_redirect(client_id, statement, conn, "export-deposits-csv")

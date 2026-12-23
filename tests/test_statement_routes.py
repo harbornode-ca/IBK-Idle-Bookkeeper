@@ -217,6 +217,82 @@ def test_client_export_tool_redirects_to_statement_export(ai_client):
     assert response.headers["location"] == f"/clients/{client_id}/statements/{statement}/export"
 
 
+def test_deposits_iif_downloads_separately(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id)
+    [statement] = review_links(ai_client, client_id)
+    finish_review(ai_client, client_id, statement)
+    finalize_statement(ai_client, client_id, statement)
+
+    page = ai_client.get(f"/clients/{client_id}").text
+    assert "Export Deposits to IIF" in page
+    assert f'formaction="/clients/{client_id}/export-deposits"' in page
+    response = ai_client.get(f"/clients/{client_id}/statements/{statement}/export-deposits")
+    assert response.status_code == 200
+    assert "deposits.iif" in response.headers["content-disposition"]
+    body = response.content.decode("cp1252")
+    assert "TRNS\tDEPOSIT\t" in body and "DEPOSIT CASH 77" in body
+    assert "RICKS" not in body and "DOCNUM" not in body
+    alias = ai_client.get(f"/clients/{client_id}/export-deposits?statement={statement}", follow_redirects=False)
+    assert alias.headers["location"] == f"/clients/{client_id}/statements/{statement}/export-deposits"
+
+
+def test_statement_csv_downloads_before_finalizing(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id)
+    [statement] = review_links(ai_client, client_id)
+
+    assert f'href="/clients/{client_id}/statements/{statement}/export-csv">CSV</a>' in ai_client.get(
+        f"/clients/{client_id}/statements"
+    ).text
+    response = ai_client.get(f"/clients/{client_id}/statements/{statement}/export-csv")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/csv")
+    assert "statement.csv" in response.headers["content-disposition"]
+    lines = response.text.splitlines()
+    assert lines[0] == "Date,Description,Debit,Credit,Balance"
+    assert "2026-11-10,DEPOSIT CASH 77,,40.00,-280.00" in lines
+
+
+def test_iif_csv_twins_download_with_same_gating_as_iif(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id)
+    [statement] = review_links(ai_client, client_id)
+
+    refused = ai_client.get(f"/clients/{client_id}/statements/{statement}/export-iif-csv")
+    assert refused.status_code == 400 and "Finalise the statement" in refused.text
+
+    finish_review(ai_client, client_id, statement)
+    finalize_statement(ai_client, client_id, statement)
+    page = ai_client.get(f"/clients/{client_id}").text
+    assert "Export to CSV" in page and "Export Deposits to CSV" in page
+
+    main_csv = ai_client.get(f"/clients/{client_id}/statements/{statement}/export-iif-csv")
+    assert main_csv.status_code == 200 and "iif.csv" in main_csv.headers["content-disposition"]
+    assert "RICKS" in main_csv.text and "CASH 77" not in main_csv.text
+    deposits_csv = ai_client.get(f"/clients/{client_id}/statements/{statement}/export-deposits-csv")
+    assert deposits_csv.status_code == 200 and "deposits.csv" in deposits_csv.headers["content-disposition"]
+    assert "DEPOSIT CASH 77" in deposits_csv.text and "RICKS" not in deposits_csv.text
+
+    for alias_name in ("export-iif-csv", "export-deposits-csv"):
+        alias = ai_client.get(f"/clients/{client_id}/{alias_name}?statement={statement}", follow_redirects=False)
+        assert alias.headers["location"] == f"/clients/{client_id}/statements/{statement}/{alias_name}"
+
+
+def test_review_page_shows_transaction_counts(ai_client):
+    client_id = make_client(ai_client)
+    import_lists(ai_client, client_id)
+    upload_statement(ai_client, client_id, reference="STMT COUNTS")
+    [statement] = review_links(ai_client, client_id)
+    page = ai_client.get(f"/clients/{client_id}/statements/{statement}/review").text
+    assert "data-review-counts" in page
+    assert "Completed 0 · Remaining 5 · Total 5" in page
+    assert "updateReviewCounts" in ai_client.get("/static/js/app.js").text
+
+
 def test_archive_hides_statement(ai_client):
     client_id = make_client(ai_client)
     import_lists(ai_client, client_id)
