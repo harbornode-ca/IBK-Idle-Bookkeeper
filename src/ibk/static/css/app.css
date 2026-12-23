@@ -7,20 +7,20 @@
 }
 
 :root {
-  --ink: #10151f;
-  --text: #263142;
-  --muted: #6b7688;
-  --line: #e3eaf3;
-  --line-strong: #d5dfec;
+  --ink: #14233b;
+  --text: #293950;
+  --muted: #667791;
+  --line: #dce6f5;
+  --line-strong: #cbd9ed;
   --surface: #ffffff;
-  --surface-soft: #f8fbff;
+  --surface-soft: #f8faff;
   --surface-glass: rgba(255, 255, 255, 0.86);
-  --sky-50: #f3f8ff;
-  --sky-100: #eaf3ff;
-  --sky-200: #d4e7ff;
-  --sky-500: #4f93f7;
-  --sky-600: #2563eb;
-  --citrus: #ff8a3d;
+  --sky-50: #eff5ff;
+  --sky-100: #e5eeff;
+  --sky-200: #cadcff;
+  --sky-500: #3c7cf0;
+  --sky-600: #1f63e5;
+  --citrus: #f2a13a;
   --meadow: #2fb56f;
   --danger: #c54141;
   --ok-bg: #e8f8ef;
@@ -31,8 +31,8 @@
   --radius: 24px;
   --radius-sm: 14px;
   --pill: 999px;
-  --shadow-card: 0 18px 45px rgba(37, 68, 112, 0.08), 0 2px 6px rgba(37, 68, 112, 0.04);
-  --shadow-soft: 0 8px 24px rgba(37, 68, 112, 0.07);
+  --shadow-card: 0 18px 45px rgba(34, 69, 126, 0.08), 0 2px 6px rgba(34, 69, 126, 0.04);
+  --shadow-soft: 0 8px 24px rgba(34, 69, 126, 0.07);
   --font: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -46,12 +46,12 @@ body {
   font-size: 15px;
   line-height: 1.55;
   color: var(--text);
-  background-color: #eef6ff;
+  background-color: #edf3ff;
   background-image:
     radial-gradient(ellipse 62% 44% at 18% 4%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0) 68%),
     radial-gradient(ellipse 48% 38% at 84% 12%, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0) 66%),
     radial-gradient(ellipse 70% 48% at 54% 102%, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0) 72%),
-    linear-gradient(180deg, #edf5ff 0%, #f9fbff 48%, #edf4fd 100%);
+    linear-gradient(180deg, #eaf1ff 0%, #fbfcff 48%, #edf3ff 100%);
   background-attachment: fixed;
 }
 
@@ -62,7 +62,7 @@ a {
   text-decoration: none;
   font-weight: 600;
 }
-a:hover { color: #1746b3; text-decoration: underline; text-underline-offset: 3px; }
+a:hover { color: #174fbf; text-decoration: underline; text-underline-offset: 3px; }
 
 a:focus-visible,
 button:focus-visible,
@@ -70,7 +70,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid rgba(79, 147, 247, 0.45);
+  outline: 3px solid rgba(31, 99, 229, 0.38);
   outline-offset: 2px;
 }
 
@@ -82,39 +82,36 @@ textarea:focus-visible {
   align-items: center;
   padding: 0.8rem max(1.5rem, calc((100vw - 1120px) / 2 + 1.5rem));
   background: rgba(255, 255, 255, 0.72);
-  border-bottom: 1px solid rgba(213, 223, 236, 0.7);
+  border-bottom: 1px solid rgba(203, 217, 237, 0.78);
   backdrop-filter: blur(18px);
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.7rem;
   font-family: var(--font);
-  font-size: 1.12rem;
+  font-size: 1rem;
   font-weight: 750;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
   color: var(--ink);
   text-decoration: none;
 }
-.brand::before {
-  content: "";
-  width: 28px;
-  height: 28px;
-  border-radius: 10px;
-  background: linear-gradient(145deg, #182232, #35455e);
-  box-shadow: 0 6px 14px rgba(16, 24, 40, 0.16);
+.brand-logo {
+  display: block;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  box-shadow: 0 5px 13px rgba(31, 99, 229, 0.2);
 }
 .brand:hover { text-decoration: none; color: var(--ink); }
 .brand span {
-  padding-left: 0.65rem;
-  border-left: 1px solid var(--line-strong);
   font-family: var(--font);
-  font-size: 0.8rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--muted);
+  font-size: 1.02rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  color: var(--ink);
 }
 
 .content {
@@ -144,7 +141,7 @@ h3 { font-size: 1.05rem; margin: 0 0 0.55rem; }
   position: relative;
   background: var(--surface-glass);
   border: 1px solid rgba(255, 255, 255, 0.95);
-  outline: 1px solid rgba(213, 223, 236, 0.62);
+  outline: 1px solid rgba(203, 217, 237, 0.7);
   border-radius: var(--radius);
   padding: 1.4rem 1.5rem;
   margin-bottom: 1.1rem;
@@ -194,10 +191,10 @@ h3 { font-size: 1.05rem; margin: 0 0 0.55rem; }
 
 .notice {
   background: var(--sky-50);
-  border: 1px solid #dbeaff;
+  border: 1px solid #d3e2ff;
   border-radius: var(--radius-sm);
   padding: 0.75rem 0.9rem;
-  color: #35506f;
+  color: #344a6a;
 }
 .notice a { color: var(--sky-600); }
 .notice.warning {
@@ -231,8 +228,8 @@ button, .button {
 button:hover:not(:disabled), .button:hover {
   color: var(--text);
   text-decoration: none;
-  background: #f7faff;
-  border-color: #b9cbe2;
+  background: #f4f8ff;
+  border-color: #b6cae9;
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(37, 68, 112, 0.1);
 }
@@ -242,15 +239,15 @@ button:active:not(:disabled), .button:active {
 }
 button.primary, .button.primary {
   color: #ffffff;
-  background: var(--ink);
-  border-color: var(--ink);
-  box-shadow: 0 6px 16px rgba(16, 21, 31, 0.16);
+  background: var(--sky-600);
+  border-color: var(--sky-600);
+  box-shadow: 0 6px 16px rgba(31, 99, 229, 0.22);
 }
 button.primary:hover:not(:disabled), .button.primary:hover {
   color: #ffffff;
-  background: #1d2737;
-  border-color: #1d2737;
-  box-shadow: 0 8px 20px rgba(16, 21, 31, 0.22);
+  background: #174fbf;
+  border-color: #174fbf;
+  box-shadow: 0 8px 20px rgba(31, 99, 229, 0.28);
 }
 button:disabled {
   color: #98a3b3;
@@ -312,7 +309,7 @@ button:disabled {
   white-space: nowrap;
 }
 .data-table tbody tr { transition: background-color 120ms ease; }
-.data-table tbody tr:hover { background: rgba(213, 231, 255, 0.24); }
+.data-table tbody tr:hover { background: rgba(202, 220, 255, 0.3); }
 .data-table tbody tr:last-child td { border-bottom: none; }
 .data-table .actions-col { width: 1%; }
 .data-table .actions {
@@ -468,22 +465,22 @@ button:disabled {
 .txn select:focus,
 .dialog-form input:focus {
   outline: none;
-  border-color: #7fb3ff;
-  box-shadow: 0 0 0 4px rgba(79, 147, 247, 0.14);
+  border-color: #7aa5f2;
+  box-shadow: 0 0 0 4px rgba(31, 99, 229, 0.13);
 }
 
 .dropzone {
   padding: 2rem 1.5rem;
   text-align: center;
   background: linear-gradient(180deg, rgba(248, 251, 255, 0.92), rgba(255, 255, 255, 0.92));
-  border: 1.5px dashed #bfd2e8;
+  border: 1.5px dashed #bfd0ec;
   border-radius: 20px;
   transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 .dropzone.is-dragover {
-  background: #eef6ff;
+  background: #edf3ff;
   border-color: var(--sky-500);
-  box-shadow: 0 0 0 4px rgba(79, 147, 247, 0.1);
+  box-shadow: 0 0 0 4px rgba(31, 99, 229, 0.12);
 }
 .dropzone p { margin: 0 0 0.6rem; }
 .dropzone .button { position: relative; cursor: pointer; }
@@ -496,7 +493,7 @@ button:disabled {
   opacity: 0;
 }
 .dropzone .button:focus-within {
-  outline: 3px solid rgba(79, 147, 247, 0.45);
+  outline: 3px solid rgba(31, 99, 229, 0.38);
   outline-offset: 2px;
 }
 
@@ -586,9 +583,9 @@ button:disabled {
 .txn .match {
   margin: 0;
   padding: 0.38rem 0.6rem;
-  color: #1d4ed8;
-  background: #eff6ff;
-  border: 1px solid #dbeafe;
+  color: #174fbf;
+  background: #eff5ff;
+  border: 1px solid #d3e2ff;
   border-radius: 10px;
   font-size: 0.82rem;
 }
@@ -645,8 +642,8 @@ button:disabled {
   overflow-y: auto;
   padding: 0.65rem 1rem;
   background: rgba(255, 255, 255, 0.82);
-  border-top: 1px solid rgba(213, 223, 236, 0.7);
-  box-shadow: 0 -12px 35px rgba(37, 68, 112, 0.08);
+  border-top: 1px solid rgba(203, 217, 237, 0.78);
+  box-shadow: 0 -12px 35px rgba(34, 69, 126, 0.09);
   backdrop-filter: blur(18px);
 }
 .review-actions-form {
@@ -707,9 +704,9 @@ button:disabled {
   box-shadow: 0 1px 3px rgba(16, 21, 31, 0.24);
   transition: transform 140ms ease;
 }
-.switch-label input:checked + .switch { background: var(--meadow); }
+.switch-label input:checked + .switch { background: var(--sky-600); }
 .switch-label input:checked + .switch::after { transform: translateX(0.9rem); }
-.switch-label input:focus-visible + .switch { outline: 3px solid rgba(79, 147, 247, 0.45); outline-offset: 2px; }
+.switch-label input:focus-visible + .switch { outline: 3px solid rgba(31, 99, 229, 0.38); outline-offset: 2px; }
 .switch-label input:disabled + .switch { opacity: 0.6; cursor: not-allowed; }
 .show-completed { max-width: 7rem; white-space: normal; }
 

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}IBK{% endblock %} - Idle Bookkeeper</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', path='favicon.png') }}?v={{ static_version }}">
   <link rel="preload" href="{{ url_for('static', path='fonts/Manrope-Variable.ttf') }}" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v={{ static_version }}">
   <script src="{{ url_for('static', path='js/htmx.min.js') }}" defer></script>
@@ -11,7 +12,10 @@
 </head>
 <body>
   <header class="app-header">
-    <a class="brand" href="/">IBK <span>Idle Bookkeeper</span></a>
+    <a class="brand" href="/" aria-label="IBK — Idle Bookkeeper home">
+      <img class="brand-logo" src="{{ url_for('static', path='favicon.png') }}" alt="">
+      <span>Idle Bookkeeper</span>
+    </a>
   </header>
   <main class="content">
     {% block content %}{% endblock %}

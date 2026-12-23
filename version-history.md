@@ -2,6 +2,12 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 
+## 0.3.1 - Review defaults and brand refresh
+
+- **Review focus:** confirmed transactions are hidden by default on the review page; the Show Completed toggle reveals them when needed.
+- **Idle Bookkeeper branding:** added the logo as the favicon and header mark, with a logo-blue palette and complementary accents.
+- **Typography:** retained the locally bundled Manrope font and refined the header wordmark.
+
 ## 0.3.0 - Reliable review and learned transaction types
 
 - **Per-transaction review:** save and confirm transactions individually or in groups. A statement can be completed only after every transaction is confirmed; existing reviewed and completed statements retain their confirmed state after upgrade.

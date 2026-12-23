@@ -460,6 +460,11 @@ def test_sticky_buttons_have_updating_state(ai_client):
     assert 'data-action="complete"' in page and 'data-action="close"' in page
     assert 'data-confirm-toggle' in page and 'data-select-txn' in page
     assert "Show Completed" in page
+    assert 'data-show-confirmed aria-label="Show confirmed/completed transactions">' in page
+    assert re.search(r'class="brand-logo" src="https?://testserver/static/favicon\.png" alt=""', page)
+    assert re.search(r'rel="icon" type="image/png" href="https?://testserver/static/favicon\.png\?v=', page)
+    logo = ai_client.get("/static/favicon.png")
+    assert logo.status_code == 200 and logo.headers["content-type"] == "image/png"
     assert "finalize-dialog" not in page
     assert "Export IIF" not in page
     script = ai_client.get("/static/js/app.js").text

@@ -10,9 +10,9 @@ templates = Jinja2Templates(directory=PACKAGE_DIR / "templates")
 
 
 def _static_version() -> str:
-    """Changes when app.css/app.js change, so browsers do not keep stale copies."""
+    """Changes when app assets change, so browsers do not keep stale copies."""
     digest = hashlib.sha256()
-    for name in ("css/app.css", "js/app.js"):
+    for name in ("css/app.css", "js/app.js", "favicon.png"):
         path = PACKAGE_DIR / "static" / name
         digest.update(name.encode("utf-8"))
         digest.update(str(path.stat().st_mtime_ns).encode("utf-8"))
