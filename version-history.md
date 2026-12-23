@@ -2,6 +2,13 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 
+## 0.3.3 - Deposits and CSV exports
+
+- **IIF export:** the `DOCNUM` column was removed from `TRNS` rows; cheque numbers remain in the memo.
+- **Deposits export:** deposits export as a separate IIF file from the client Export Tool, with the same Reviewed/Completed and all-confirmed checks as the main export; the main IIF still excludes deposits.
+- **CSV export:** a per-statement CSV button (Date, Description, Debit, Credit, Balance, running from zero) is available once a statement is analyzed, plus CSV versions of the main and deposits IIF exports in the Export Tool. CSV downloads never change a statement's status.
+- **Review counts:** the review save bar shows Completed, Remaining, and Total transaction counts in the centre, updating live as transactions are edited or confirmed.
+
 ## 0.3.2 - Simplified Docker Compose
 
 - **Docker Compose:** the sample now publishes `8888:8888` directly without a host address, and the container health check was removed. This release line has no authentication; only run it on a trusted network.

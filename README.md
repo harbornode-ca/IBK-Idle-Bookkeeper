@@ -6,14 +6,14 @@ IBK helps a bookkeeper turn bank and credit card statements into QuickBooks Desk
 
 ## Status
 
-Version 0.3.2 simplifies the Docker Compose sample (direct `8888:8888` port mapping, no health check) for trusted-network use. The 0.3.1 workflow (per-transaction review and a refreshed, logo-led interface) is unchanged; this release line has no authentication.
+Version 0.3.3 adds separate deposits and CSV exports and a live transaction counter on the review page, on top of the 0.3.2 workflow; this release line has no authentication.
 
 1. Create a client and import the QuickBooks lists (IIF). Review the differences before applying.
 2. Adjust the lists in QuickBooks Settings and set the statement settings (IIF date format, keywords).
 3. Upload bank or credit card statements. They are analysed in the background with an AI vision model.
 4. Review each transaction (confirmed transactions are hidden by default), complete the statement, and export an IIF file to import into QuickBooks.
 
-Deposits are kept for review but are not exported. Customer payments go to Undeposited Funds in QuickBooks. Refunds are exported as reversing deposits (bank) or card refunds (card). Archived statements can be restored from the Statements page.
+Deposits are exported as a separate IIF file (or CSV). Customer payments go to Undeposited Funds in QuickBooks. Refunds are exported as reversing deposits (bank) or card refunds (card). Archived statements can be restored from the Statements page.
 
 Authentication and a global settings page are planned for version 0.4.0.
 
