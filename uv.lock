@@ -130,7 +130,7 @@ wheels = [
 
 [[package]]
 name = "ibk"
-version = "0.3.5"
+version = "0.3.4"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
