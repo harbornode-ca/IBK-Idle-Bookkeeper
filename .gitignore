@@ -1,6 +1,7 @@
 # Development material (local only)
 dev-files/
 dev-docs/
+testing/
 IdleBookkeeper.md
 
 # Runtime data and real configuration
