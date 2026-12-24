@@ -6,7 +6,7 @@ IBK helps a bookkeeper turn bank and credit card statements into QuickBooks Desk
 
 ## Status
 
-Version 0.3.4 accepts the `secure-cookies` config key for compatibility with configs written for 0.4+ (it has no effect in this release line, which has no authentication), on top of the 0.3.3 workflow.
+Version 0.3.5 supports the Docker `PUID`/`PGID` environment variables, so the app runs as your chosen user instead of the built-in `ibk` (uid/gid 1000), on top of the 0.3.4 workflow.
 
 1. Create a client and import the QuickBooks lists (IIF). Review the differences before applying.
 2. Adjust the lists in QuickBooks Settings and set the statement settings (IIF date format, keywords).
@@ -51,6 +51,8 @@ docker compose up -d
 ```
 
 Open http://127.0.0.1:8888. The config is mounted at `/config/config.toml`; the database and uploads live in the `ibk-data` volume. The sample publishes port 8888 on all interfaces, so only use it on a trusted network. Change the image tag in `docker-compose.yml` to run another version.
+
+`PUID` and `PGID` choose which user the app runs as in the container (default `1000`/`1000`). Set them in a `.env` file next to `docker-compose.yml` using your host IDs (`id -u` and `id -g`) if files in the volume need to be owned by your host user, e.g. when using a bind mount instead of the named volume. On startup the entrypoint remaps its `ibk` user to `PUID`/`PGID`, re-owns `/data` if needed (so changing these values later fixes up the existing volume), then drops privileges before starting the app. `PUID=0` is rejected. The paths in `config.toml` must still point inside `/data` (see `config.docker.example.toml`); `PUID`/`PGID` do not change where files are stored.
 
 ## Statement analysis (AI)
 

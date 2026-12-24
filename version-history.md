@@ -2,6 +2,10 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 
+## 0.3.5 - PUID/PGID Docker user mapping
+
+- **Docker:** the image accepts `PUID` and `PGID` environment variables (default `1000`). The entrypoint remaps its `ibk` user to those IDs, re-owns the `/data` volume if needed, then drops privileges before starting the app, so volume files can be owned by the host user. `PUID=0` is rejected; `config.toml` paths must still point inside `/data`.
+
 ## 0.3.4 - secure-cookies config compatibility
 
 - **Config:** the `secure-cookies` key (added for authentication in 0.4) is now accepted and validated as a boolean, so config files written for 0.4+ no longer fail to start on this release line. It has no effect here: this line has no authentication and sets no cookies.
