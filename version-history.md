@@ -2,6 +2,10 @@
 
 Versions follow `MAJOR.MINOR.PATCH`. Newest first.
 
+## 0.3.4 - secure-cookies config compatibility
+
+- **Config:** the `secure-cookies` key (added for authentication in 0.4) is now accepted and validated as a boolean, so config files written for 0.4+ no longer fail to start on this release line. It has no effect here: this line has no authentication and sets no cookies.
+
 ## 0.3.3 - Deposits and CSV exports
 
 - **IIF export:** the `DOCNUM` column was removed from `TRNS` rows; cheque numbers remain in the memo.

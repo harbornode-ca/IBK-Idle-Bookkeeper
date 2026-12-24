@@ -6,7 +6,7 @@ IBK helps a bookkeeper turn bank and credit card statements into QuickBooks Desk
 
 ## Status
 
-Version 0.3.3 adds separate deposits and CSV exports and a live transaction counter on the review page, on top of the 0.3.2 workflow; this release line has no authentication.
+Version 0.3.4 accepts the `secure-cookies` config key for compatibility with configs written for 0.4+ (it has no effect in this release line, which has no authentication), on top of the 0.3.3 workflow.
 
 1. Create a client and import the QuickBooks lists (IIF). Review the differences before applying.
 2. Adjust the lists in QuickBooks Settings and set the statement settings (IIF date format, keywords).
